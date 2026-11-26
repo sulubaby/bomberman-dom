@@ -8,7 +8,7 @@ import { createElement, patchChildren, toChildren } from "./dom.js";
 
 export { h, mount, createElement, patch } from "./dom.js";
 export { createStore } from "./state.js";
-export { createRouter, navigate } from "./router.js";
+export { createRouter, navigate, href, isActive, back } from "./router.js";
 export { addHandler, removeHandler } from "./events.js";
 
 // createApp wires everything into one loop:

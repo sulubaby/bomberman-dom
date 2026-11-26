@@ -51,12 +51,13 @@ function boardView(state) {
         h("div", { class: "layer" },
             state.settings.blastPreview && game.danger.map((d) => h("div", { class: "ent dz" + (d.soon ? " soon" : ""), style: `transform: ${at(d.x, d.y)}` }))),
         h("div", { class: "layer" },
-            game.powerups.map((u) => h("div", { class: "ent pu", style: `transform: ${at(u.x, u.y)}`, title: POWERUPS[u.type].label },
+            game.powerups.map((u) => h("div", { key: `${u.x},${u.y}`, class: "ent pu", style: `transform: ${at(u.x, u.y)}`, title: POWERUPS[u.type].label },
                 h("div", { class: "chip", style: `color: ${POWERUPS[u.type].color}` }, icon(u.type))))),
         h("div", { class: "layer" },
             flameShapes(game.flames).map((f) => h("div", { class: "ent fl " + f.cls, style: `transform: ${at(f.x, f.y)}` }, h("i")))),
         h("div", { class: "layer" },
             game.bombs.map((b) => h("div", {
+                key: b.id,
                 class: "ent bomb" + (b.sliding ? " sliding" : "") + (b.total > 5000 ? " long" : ""),
                 style: `transform: ${at(b.x, b.y)}; --at: ${at(b.x, b.y)}; --c: ${lookOf(b.owner).color}`,
                 "data-end": String(b.end),
@@ -69,7 +70,7 @@ function boardView(state) {
                 const mine = me && p.id === me.id;
                 return pod(p.look, {
                     cls: "ent" + (mine ? " me" : ""),
-                    attrs: { "data-id": String(p.id), style: `--c: ${p.look.color}; transform: ${at(SPAWNS[p.slot].x, SPAWNS[p.slot].y)}` },
+                    attrs: { key: p.id, "data-id": String(p.id), style: `--c: ${p.look.color}; transform: ${at(SPAWNS[p.slot].x, SPAWNS[p.slot].y)}` },
                     tag: h("span", { class: "nt" }, mine ? "you" : p.nickname),
                 });
             })),

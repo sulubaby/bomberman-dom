@@ -20,11 +20,11 @@ export function resultHeadline(result, me) {
         const mine = myRow && myRow.team === result.team.team;
         return { eyebrow: "Last team standing", title: `${team.name} wins`, line: result.team.players.join(" & "), color: team.color, win: mine };
     }
-    if (!result.winner) return { eyebrow: "Nobody survived", title: "It's a draw", line: "The last pods went out in the same blast." };
+    if (!result.winner) return { eyebrow: "Nobody survived", title: "It's a draw", line: "The last players went out in the same blast." };
     const w = result.standings.find((r) => r.id === result.winner.id);
     const you = me && result.winner.id === me.id;
     return {
-        eyebrow: "Last pod standing",
+        eyebrow: "Last one standing",
         title: you ? "You win!" : `${result.winner.nickname} wins`,
         line: w ? `Finished with ${w.lives} of 3 lives and ${w.kos} ${w.kos === 1 ? "knockout" : "knockouts"}` : "",
         win: you,
@@ -40,11 +40,31 @@ function note(r, result) {
     return bits.join(" · ");
 }
 
+// the 1-2-3 podium: 2nd on the left, the winner in the middle (cheering), 3rd on the right
+function podium3(result, winnerShown) {
+    const top = result.standings.slice(0, 3);
+    const order = [top[1], top[0], top[2]];
+    return h("div", { class: "podium3", "aria-hidden": "true" },
+        order.map((r, i) => {
+            if (!r) return h("div", { class: "step empty" });
+            const look = lookOf(r);
+            const first = i === 1;
+            const mood = first && winnerShown ? "cheer" : winnerShown ? "sad" : "";
+            return h("div", { class: `step p${r.place} ${first ? "first" : ""}`, style: `--c: ${look.color}` },
+                h("div", { class: "step-fig" },
+                    first && winnerShown && h("div", { class: "crown" }),
+                    pod(look, { cls: `podium-pod ${mood}`, attrs: { "data-dir": "down" } })),
+                h("div", { class: "step-block" },
+                    h("b", {}, String(r.place)),
+                    h("span", {}, r.nickname)));
+        }));
+}
+
 export function resultsView(state, actions) {
     const { result, me } = state;
     const head = resultHeadline(result, me);
     const top = result.standings[0];
-    const heroLook = top ? lookOf(top) : null;
+    const heroLook = top ? lookOf(top) : null; // colours the headline
     const left = state.secondsLeft;
     const backIn = state.lobby.phase === "results" && left !== null ? `Back to the waiting room in ${left}s` : "Waiting room is open";
     const crates = result.standings.reduce((n, r) => n + r.crates, 0);
@@ -66,10 +86,7 @@ export function resultsView(state, actions) {
 
         h("main", { class: "results-main" },
             h("section", { class: "podium" },
-                h("div", { class: "stage-wrap", style: heroLook ? `--c: ${head.color || heroLook.color}` : "" },
-                    winnerShown && h("div", { class: "crown", "aria-hidden": "true" }),
-                    heroLook && h("div", { style: "margin-bottom: 96px" }, pod(heroLook, { cls: "hero" })),
-                    h("div", { class: "plinth" })),
+                podium3(result, winnerShown),
                 h("div", { class: "results-title" },
                     h("p", { class: "eyebrow", style: `color: ${head.color || (heroLook ? heroLook.color : "var(--accent)")}` }, head.eyebrow),
                     h("h1", { class: "display" }, head.title),

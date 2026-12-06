@@ -28,3 +28,22 @@ export function cellAt(map, x, y) {
     if (x < 0 || y < 0 || x >= map.cols || y >= map.rows) return WALL;
     return map.cells[y * map.cols + x];
 }
+
+// Sudden death: the order in which walls drop, a clockwise spiral from the outer ring of the
+// playable area to the middle. Shared so the client can warn about the next cells.
+//   ring 0 = the cells just inside the border, ring 1 the next one in, and so on.
+export function spiralOrder(cols = MAP_COLS, rows = MAP_ROWS) {
+    const out = [];
+    let left = 1;
+    let top = 1;
+    let right = cols - 2;
+    let bottom = rows - 2;
+    while (left <= right && top <= bottom) {
+        for (let x = left; x <= right; x++) out.push({ x, y: top });
+        for (let y = top + 1; y <= bottom; y++) out.push({ x: right, y });
+        if (top < bottom) for (let x = right - 1; x >= left; x--) out.push({ x, y: bottom });
+        if (left < right) for (let y = bottom - 1; y > top; y--) out.push({ x: left, y });
+        left++; top++; right--; bottom--;
+    }
+    return out;
+}

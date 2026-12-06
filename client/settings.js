@@ -19,6 +19,7 @@ export const DEFAULTS = {
     reduceMotion: false, // no screen shake, bobbing, confetti or flicker
     shapes: true,       // shape markers on players
     chatSound: true,    // a soft tick on new chat messages
+    music: true,        // the match beat (it speeds up in sudden death)
     blastPreview: true, // striped tiles where a bomb is about to hit
     shake: true,        // screen shake on explosions
     keys: DEFAULT_KEYS,

@@ -55,3 +55,10 @@ export const MODES = ["ffa", "teams", "coop"]; // everyone for themselves | 2v2 
 export const BOT_ID = -1;             // 1 Up can't go above this
 export const PUSH_CELL_MS = 120;        // a pushed bomb slides one cell every 120 ms
 export const DETONATOR_FUSE_MS = 10_000; // with a Detonator, bombs wait for the key (or this long)
+
+// sudden death: stops rounds from dragging on (see server/game.js "sudden death")
+export const SUDDEN_DEATH_MS = 120_000;   // round time when walls start closing in
+export const SUDDEN_WARN_MS = 10_000;     // players are warned this long before
+export const CLOSE_CELL_MS = 280;         // one more cell turns to wall every 280 ms
+export const SUDDEN_FUSE_MS = 2000;       // bombs placed in sudden death go off faster...
+export const SUDDEN_RANGE_BONUS = 1;      // ...and reach one cell further

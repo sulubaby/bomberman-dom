@@ -4,10 +4,11 @@ import { NICKNAME_MAX, MAX_PLAYERS } from "/shared/constants.js";
 import { brand, topActions, icon, pod, kbd } from "./common.js";
 import { PLAYER_LOOKS } from "../theme.js";
 
-// the little arena on the right: 9x9 with a few crates, the 4 pods and a ticking bomb
+// the little arena on the right: 9x9 with a few crates in the middle; the 4 characters run
+// laps around the outer corridor (client/homeDemo.js moves them every frame)
 const MINI = (() => {
     const N = 9;
-    const crates = ["3,1", "5,1", "1,3", "7,4", "4,5", "5,7", "1,5", "6,3", "3,7"];
+    const crates = ["3,2", "5,2", "2,3", "6,3", "3,4", "5,4", "2,5", "6,5", "3,6", "5,6"];
     const tiles = [];
     for (let y = 0; y < N; y++) {
         for (let x = 0; x < N; x++) {
@@ -56,8 +57,10 @@ export function homeView(state, actions) {
         h("main", { class: "home-main" },
             h("section", { class: "home-copy" },
                 h("div", { style: "display: flex; flex-direction: column; gap: 16px" },
+                    h("div", { class: "logo", "aria-label": "FUSEBOX" },
+                        h("span", { class: "logo-bomb" }, h("i")), h("b", {}, "FUSE"), h("b", { class: "b2" }, "BOX")),
                     h("p", { class: "eyebrow" }, "2–4 players · 3 lives each"),
-                    h("h1", { class: "display" }, "Last pod", h("br"), "standing."),
+                    h("h1", { class: "display" }, "Last one", h("br"), "standing."),
                     h("p", { class: "lead" }, "Drop bombs, crack crates, grab power-ups and outlast everyone in the arena. Pick a name and you're in.")),
 
                 h("form", { class: "join-card", onsubmit: actions.join, novalidate: true },
@@ -91,7 +94,7 @@ export function homeView(state, actions) {
                 h("ol", { class: "steps", "aria-label": "How to play" },
                     h("li", {}, h("span", { class: "n", style: "color: #3EE6A8" }, "01"), h("b", {}, "Drop bombs"), h("span", {}, "Blasts go in a cross and stop at walls.")),
                     h("li", {}, h("span", { class: "n", style: "color: #FFD166" }, "02"), h("b", {}, "Crack crates"), h("span", {}, "Some hide bombs, flames or speed.")),
-                    h("li", {}, h("span", { class: "n", style: "color: #FF8A5C" }, "03"), h("b", {}, "Outlast"), h("span", {}, "3 lives each. Last pod left wins."))),
+                    h("li", {}, h("span", { class: "n", style: "color: #FF8A5C" }, "03"), h("b", {}, "Outlast"), h("span", {}, "3 lives each. Last one left wins."))),
 
                 h("div", { class: "key-hints" },
                     h("span", {}, kbd("WASD"), " or arrows to move"),
@@ -100,11 +103,13 @@ export function homeView(state, actions) {
 
             h("section", { class: "preview", "aria-label": "Arena preview" },
                 h("div", { class: "mini-board", "aria-hidden": "true" },
-                    MINI.map((k) => h("div", { class: `t ${k}` })),
-                    MINI_PODS.map(([x, y], i) => h("div", { class: "ent", style: `transform: translate(${x * 44}px, ${y * 44}px)` },
-                        pod(PLAYER_LOOKS[i]))),
-                    h("div", { class: "ent bomb", style: "transform: translate(176px, 132px); --c: transparent; animation: none" },
-                        h("div", { class: "ball" }), h("div", { class: "fuse" }), h("div", { class: "spark" }))),
+                    MINI.map((k, i) => h("div", { class: `t ${k}` + (k.startsWith("f") && i >= 9 && MINI[i - 9] !== "fa" && MINI[i - 9] !== "fb" ? " shade" : "") })),
+                    h("div", { class: "ent bomb", style: "transform: translate(176px, 176px); --c: transparent; animation: none" },
+                        h("div", { class: "ball" }), h("div", { class: "fuse" }), h("div", { class: "spark" })),
+                    MINI_PODS.map(([x, y], i) => pod(PLAYER_LOOKS[i], {
+                        cls: "runner",
+                        attrs: { "data-lap": String(i), "data-moving": "true", "data-dir": "right", style: `transform: translate(${x * 44}px, ${y * 44}px)` },
+                    }))),
                 h("div", { class: "appear" },
                     h("div", { style: "position: relative; width: 48px; height: 48px" }, pod(next)),
                     h("div", { class: "appear-text" },

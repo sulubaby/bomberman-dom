@@ -4,16 +4,18 @@
 //   1. moves each player according to the direction they are holding
 //   2. counts down bomb fuses; a bomb at 0 explodes (and sets off bombs its flames touch)
 //   3. removes old flames; players standing in a flame lose a life
-//   4. sends a snapshot of the world to the players
+//   4. after SUDDEN_DEATH_MS: drops a wall on the next cell of the spiral (sudden death)
+//   5. sends a snapshot of the world to the players
 //
 // Positions are in cells: a player standing in the middle of cell (3, 5) is at x=3, y=5.
 import {
     TICK_RATE, BASE_SPEED, LIVES,
     BOMB_FUSE_MS, FLAME_MS, START_BOMBS, START_RANGE, RESPAWN_INVINCIBLE_MS,
     SPEED_STEP, MAX_SPEED, POWERUP_CHANCE, POWERUP_POOL, MAX_LIVES, DETONATOR_FUSE_MS, PUSH_CELL_MS,
+    SUDDEN_DEATH_MS, SUDDEN_WARN_MS, CLOSE_CELL_MS, SUDDEN_FUSE_MS, SUDDEN_RANGE_BONUS,
 } from "../shared/constants.js";
 import { MSG } from "../shared/protocol.js";
-import { EMPTY, WALL, BLOCK, SPAWNS } from "../shared/map.js";
+import { EMPTY, WALL, BLOCK, SPAWNS, spiralOrder } from "../shared/map.js";
 import { DIRS, movePlayer } from "../shared/movement.js";
 import { generateMap } from "./map.js";
 import { createBot } from "./bot.js";
@@ -24,8 +26,10 @@ import { createBot } from "./bot.js";
 // random: () => [0, 1), for power-up drops (tests pass a fixed sequence)
 // introMs: a "3, 2, 1, GO" freeze at the start (players see the map, nothing moves yet)
 // onEnd(winner, team, results): see checkEnd() and results()
+// suddenDeathMs: round time when sudden death starts (tests make it short)
 export function createGame(roster, {
     onEnd, send = () => {}, map = generateMap(), autoStart = true, random = Math.random, introMs = 0,
+    suddenDeathMs = SUDDEN_DEATH_MS,
 }) {
     const { cols, rows } = map;
     const grid = [...map.cells];
@@ -77,6 +81,14 @@ export function createGame(roster, {
     let elapsed = 0;
     let timer = null;
 
+    // sudden death: walls close in along this spiral, one cell every CLOSE_CELL_MS
+    const closeOrder = spiralOrder(cols, rows);
+    let closeNext = 0;         // index in closeOrder of the next cell to close
+    let closeClock = 0;        // ms since the last cell closed
+    let warned = false;
+    let suddenStarted = false;
+    const sudden = () => elapsed >= suddenDeathMs;
+
     const index = (x, y) => y * cols + x;
     const cellOf = (p) => ({ x: Math.round(p.x), y: Math.round(p.y) });
     const bombAt = (x, y) => bombs.find((b) => b.x === x && b.y === y);
@@ -126,11 +138,13 @@ export function createGame(roster, {
         // everyone standing on that cell may walk off it
         const passable = new Set(
             players.filter((o) => o.alive && Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1).map((o) => o.id));
-        const fuseMs = p.detonator ? DETONATOR_FUSE_MS : BOMB_FUSE_MS;
-        bombs.push({ id: nextBombId++, x, y, owner: p.id, fuseMs, range: p.range, passable });
+        // in sudden death bombs are faster and stronger
+        const fuseMs = p.detonator ? DETONATOR_FUSE_MS : sudden() ? SUDDEN_FUSE_MS : BOMB_FUSE_MS;
+        const range = p.range + (sudden() ? SUDDEN_RANGE_BONUS : 0);
+        bombs.push({ id: nextBombId++, x, y, owner: p.id, fuseMs, total: fuseMs, range, passable });
         bombsChanged = true;
         p.bombsPlaced++;
-        events.push({ e: "bomb", x, y, id: p.id });
+        events.push({ e: "bomb", x, y, id: p.id, from: { x: p.x, y: p.y } });
     }
 
     function setFlame(x, y, owner) {
@@ -272,9 +286,14 @@ export function createGame(roster, {
             dropOnDeath(p);
             return;
         }
-        // back to your corner, safe for a moment
-        p.x = SPAWNS[p.slot].x;
-        p.y = SPAWNS[p.slot].y;
+        // back to your corner, safe for a moment. Close to sudden death you stay where you are
+        // instead
+        // (also from the sudden-death warning on: a corner is the first place the walls close)
+        const spawn = SPAWNS[p.slot];
+        if (elapsed < suddenDeathMs - SUDDEN_WARN_MS && grid[index(spawn.x, spawn.y)] !== WALL) {
+            p.x = spawn.x;
+            p.y = spawn.y;
+        }
         p.invincibleMs = RESPAWN_INVINCIBLE_MS;
     }
 
@@ -338,6 +357,69 @@ export function createGame(roster, {
         }
     }
 
+    // ---------- sudden death ----------
+    // After suddenDeathMs, walls drop one by one in a spiral from the edges to the middle.
+    // A wall crushes whatever is on its cell: a player there is out for good (no ghost), a bomb
+    // or power-up is gone. Bombs placed from then on have a short fuse and +1 range. The whole
+    // map ends up closed, so a round can never last forever.
+    function closeCell({ x, y }) {
+        const i = index(x, y);
+        if (grid[i] === WALL) return false; // a pillar already: nothing to do
+        grid[i] = WALL;
+        changedCells.push([i, WALL]);
+        if (powerups.delete(i)) powerupsChanged = true;
+        if (flames.delete(i)) flamesChanged = true;
+        const bomb = bombAt(x, y);
+        if (bomb) {
+            bombs.splice(bombs.indexOf(bomb), 1);
+            bombsChanged = true;
+        }
+        events.push({ e: "close", x, y, n: closeNext });
+        for (const p of players) {
+            if (!(p.alive || p.ghost)) continue;
+            const c = cellOf(p);
+            if (c.x === x && c.y === y) {
+                crush(p);
+            } else if (Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1) {
+                // half on the cell: pushed back to the middle of the cell they're mostly in
+                p.x = c.x;
+                p.y = c.y;
+            }
+        }
+        return true;
+    }
+
+    function crush(p) {
+        if (p.alive) {
+            p.lives = 0;
+            p.alive = false;
+            p.outAt = elapsed;
+            p.killedBy = null;
+        }
+        p.ghost = false;
+        p.input = null;
+        events.push({ e: "crushed", id: p.id });
+    }
+
+    function updateSuddenDeath(ms) {
+        if (!warned && elapsed >= suddenDeathMs - SUDDEN_WARN_MS) {
+            warned = true;
+            events.push({ e: "warn", inMs: Math.max(0, Math.round(suddenDeathMs - elapsed)) });
+        }
+        if (!sudden()) return;
+        if (!suddenStarted) {
+            suddenStarted = true;
+            events.push({ e: "sudden" });
+        }
+        closeClock += ms;
+        // close cells until one real (non-pillar) cell closed per CLOSE_CELL_MS
+        while (closeNext < closeOrder.length && closeClock >= CLOSE_CELL_MS) {
+            const closed = closeCell(closeOrder[closeNext]);
+            closeNext++;
+            if (closed) closeClock -= CLOSE_CELL_MS;
+        }
+    }
+
     // ---------- the tick ----------
     function snapshot() {
         const s = {
@@ -353,14 +435,22 @@ export function createGame(roster, {
             s.powerups = [...powerups].map(([i, type]) => ({ x: i % cols, y: Math.floor(i / cols), type }));
         }
         if (bombsChanged) {
-            s.bombs = bombs.map(({ id, x, y, slide, owner, range, fuseMs }) =>
-                ({ id, x, y, sliding: Boolean(slide), owner, range, fuse: Math.max(0, Math.round(fuseMs)) }));
+            s.bombs = bombs.map(({ id, x, y, slide, owner, range, fuseMs, total }) =>
+                ({ id, x, y, sliding: Boolean(slide), owner, range, fuse: Math.max(0, Math.round(fuseMs)), total }));
         }
         if (flamesChanged) s.flames = [...flames.keys()].map((i) => ({ x: i % cols, y: Math.floor(i / cols) }));
         if (changedCells.length) s.cells = changedCells;
         if (introLeft > 0) s.intro = Math.round(introLeft);
+        // sudden death: ms until it starts (> 0), or how far the spiral got (sd = -next index - 1)
+        s.sd = sudden() ? -(closeNext + 1) : Math.max(0, Math.round(suddenDeathMs - elapsed));
         if (events.length) s.events = events;
         return s;
+    }
+
+    // the next cells the sudden-death spiral will close (about 2 s ahead)
+    function closingSoon() {
+        if (elapsed < suddenDeathMs - 2000) return [];
+        return closeOrder.slice(closeNext, closeNext + 10).map((c) => index(c.x, c.y));
     }
 
     // what a bot is allowed to look at
@@ -369,7 +459,8 @@ export function createGame(roster, {
             cols, rows,
             cell: (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows ? WALL : grid[index(x, y)]),
             bombs,
-            flames: new Set(flames.keys()),
+            // cells about to be walled up count as fire for the bot
+            flames: new Set([...flames.keys(), ...closingSoon()]),
             players,
             powerups,
         };
@@ -405,6 +496,7 @@ export function createGame(roster, {
         pickUpPowerups();
         updateBombs(ms);
         applyDamage(ms);
+        updateSuddenDeath(ms);
         send(MSG.STATE, snapshot());
         bombsChanged = false;
         flamesChanged = false;
@@ -474,6 +566,7 @@ export function createGame(roster, {
         player: (id) => byId.get(id),
         bombs: () => bombs,
         cell: (x, y) => grid[index(x, y)],
+        isSuddenDeath: () => sudden(),
         hasFlame: (x, y) => flames.has(index(x, y)),
         powerupAt: (x, y) => powerups.get(index(x, y)),
         // tests: put a power-up somewhere

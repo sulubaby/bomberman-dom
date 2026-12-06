@@ -148,8 +148,8 @@ test("a bomb is dropped on the player's cell, one at a time to start with", () =
     g.placeBomb(1); // limit reached
     assert.equal(g.bombs().length, 1);
     g.step(TICK);
-    assert.deepEqual(sent.at(-1).bombs, [{ id: 1, x: 1, y: 1, sliding: false, owner: 1, range: 1, fuse: Math.round(BOMB_FUSE_MS - TICK) }]);
-    assert.deepEqual(sent.at(-1).events, [{ e: "bomb", x: 1, y: 1, id: 1 }], "the drop is announced once");
+    assert.deepEqual(sent.at(-1).bombs, [{ id: 1, x: 1, y: 1, sliding: false, owner: 1, range: 1, fuse: Math.round(BOMB_FUSE_MS - TICK), total: BOMB_FUSE_MS }]);
+    assert.deepEqual(sent.at(-1).events, [{ e: "bomb", x: 1, y: 1, id: 1, from: { x: 1, y: 1 } }], "the drop is announced once");
     g.step(TICK);
     assert.equal(sent.at(-1).bombs, undefined, "bombs only sent when they change");
 });

@@ -9,16 +9,17 @@
 import { h, createStore, createApp } from "/framework/index.js";
 import { BOMB_FUSE_MS, DETONATOR_FUSE_MS, MAX_PLAYERS } from "/shared/constants.js";
 import { MSG } from "/shared/protocol.js";
-import { WALL, BLOCK, SPAWNS } from "/shared/map.js";
+import { WALL, BLOCK, SPAWNS, spiralOrder } from "/shared/map.js";
 import { makeRoster } from "/shared/roster.js";
 import { connect } from "./net.js";
 import { onFrame, countRender } from "./loop.js";
 import { startPerfMeter } from "./perf.js";
 import { startInput } from "./input.js";
-import { addSnapshot, resetSnapshots, findElements, setMe, drawnPosition } from "./players.js";
+import { addSnapshot, resetSnapshots, findElements, setMe, drawnPosition, flagPlayer, setSuddenAt } from "./players.js";
 import { createPredictor } from "./predict.js";
-import { play, setSound } from "./sound.js";
+import { play, setSound, setMusic, setMusicEnabled } from "./sound.js";
 import * as fx from "./fx.js";
+import { findRunners } from "./homeDemo.js";
 import { loadSettings, saveSettings, DEFAULT_KEYS, loadNickname, saveNickname } from "./settings.js";
 import { lookOf, POWERUPS, QUICK_CHAT } from "./theme.js";
 import { homeView } from "./views/home.js";
@@ -204,10 +205,27 @@ function onGameStart(msg) {
             bombs: [], flames: [], powerups: [], danger: [], hud: {},
             intro: 3, toast: null, fate: null, round: s.round + 1,
             spawned: false,
+            sudden: false,      // sudden death on (walls closing in)
+            suddenFlash: false, // the big "SUDDEN DEATH" title, for 2 s
+            closing: [],        // the next cells the walls will drop on
         },
         messages: [...s.messages, { kind: "sys", text: `Round ${s.round + 1} · ${players.map((p) => p.nickname).join(", ")}` }].slice(-60),
     });
     play("tick");
+    setSuddenAt(null);
+}
+
+// sudden death: the next few cells of the spiral that are not walls yet (they get a warning)
+let spiral = [];
+let closeIndex = -1;
+function closingCells(map, from) {
+    if (spiral.length !== (map.cols - 2) * (map.rows - 2)) spiral = spiralOrder(map.cols, map.rows);
+    const out = [];
+    for (let i = from; i < spiral.length && out.length < 3; i++) {
+        const c = spiral[i];
+        if (map.cells[c.y * map.cols + c.x] !== WALL) out.push(c);
+    }
+    return out;
 }
 
 let hudKey = "";
@@ -235,6 +253,7 @@ function onState(msg) {
         game.intro = "GO";
         changed = true;
         play("go");
+        setMusic(0);
         predictor.setFrozen(false);
         setTimeout(() => store.setState((st) => (st.game && st.game.intro === "GO" ? { game: { ...st.game, intro: null } } : {})), 700);
     }
@@ -244,7 +263,7 @@ function onState(msg) {
     if (msg.bombs) {
         game.bombs = msg.bombs.map((b) => {
             const old = s.game.bombs.find((o) => o.id === b.id);
-            const total = b.fuse > BOMB_FUSE_MS ? DETONATOR_FUSE_MS : BOMB_FUSE_MS;
+            const total = b.total || (b.fuse > BOMB_FUSE_MS ? DETONATOR_FUSE_MS : BOMB_FUSE_MS);
             return { ...b, total, end: old ? old.end : now + b.fuse };
         });
         changed = true;
@@ -256,6 +275,16 @@ function onState(msg) {
         for (const [i, c] of msg.cells) cells[i] = c;
         game.map = { ...game.map, cells: cells.join("") };
         changed = true;
+    }
+    // sudden death: sd < 0 means it is on, and -sd - 1 is the next spiral cell to close
+    if (typeof msg.sd === "number" && msg.sd < 0) {
+        const next = -msg.sd - 1;
+        if (next !== closeIndex || !game.sudden) {
+            closeIndex = next;
+            game.sudden = true;
+            game.closing = closingCells(game.map, next);
+            changed = true;
+        }
     }
     if (msg.bombs || msg.cells) {
         game.danger = dangerCells(game.map, game.bombs);
@@ -283,10 +312,12 @@ function handleEvents(events) {
         return p ? p.look.color : "#EEF1F8";
     };
     let booms = 0;
+    let slams = 0;
     for (const ev of events) {
         switch (ev.e) {
             case "bomb":
                 play(ev.id === meId ? "place" : "placeOther");
+                flagPlayer(ev.id, "throw", 260);
                 break;
             case "boom":
                 booms++;
@@ -312,6 +343,8 @@ function handleEvents(events) {
                 const killer = nameOf(s, ev.by);
                 const p = pos(ev.id);
                 if (p) fx.poof(p.x, p.y, colorOf(ev.id));
+                flagPlayer(ev.id, "hit", 420);
+                if (ev.id === meId) fx.shake(1.5);
                 const self = ev.by === ev.id;
                 const what = ev.lives > 0
                     ? (self ? `${victim} caught their own blast · ${ev.lives} left` : `${victim} lost a life to ${killer} · ${ev.lives} left`)
@@ -343,13 +376,50 @@ function handleEvents(events) {
             case "left":
                 addMessage({ kind: "feed", icon: "back", text: `${nameOf(s, ev.id)} left the round` });
                 break;
+            case "warn":
+                setSuddenAt(performance.now() + ev.inMs);
+                toast(`Sudden death in ${Math.round(ev.inMs / 1000)}s · the walls will close in`, "#FF4D6D");
+                addMessage({ kind: "feed", icon: "clock", text: `Sudden death in ${Math.round(ev.inMs / 1000)} seconds` });
+                play("alarm");
+                setMusic(1);
+                break;
+            case "sudden":
+                setSuddenAt(null);
+                store.setState((st) => (st.game ? { game: { ...st.game, sudden: true, suddenFlash: true } } : {}));
+                setTimeout(() => store.setState((st) => (st.game ? { game: { ...st.game, suddenFlash: false } } : {})), 2200);
+                addMessage({ kind: "feed", icon: "skull", text: "Sudden death · walls are closing in, bombs are faster and stronger" });
+                play("siren");
+                setMusic(2);
+                fx.shake(2);
+                break;
+            case "close":
+                fx.slam(ev.x, ev.y);
+                slams++;
+                break;
+            case "crushed": {
+                const p = pos(ev.id);
+                if (p) fx.poof(p.x, p.y, colorOf(ev.id));
+                addMessage({ kind: "feed", icon: "skull", text: `${nameOf(s, ev.id)} was crushed by the walls` });
+                toast(ev.id === meId ? "Crushed by the walls · you're out" : `${nameOf(s, ev.id)} was crushed`, colorOf(ev.id));
+                play("crushed");
+                if (ev.id === meId) {
+                    const stillIn = Object.values(store.getState().game.hud).filter((x) => x.id !== meId && x.alive).length;
+                    setFate({ kind: "out", place: stillIn + 1, by: null, crushed: true });
+                }
+                break;
+            }
             default:
                 break;
         }
     }
     if (booms) {
-        play("boom", 60);
+        const first = events.find((e) => e.e === "boom");
+        fx.boomWord(first.x, first.y, booms);
+        play(booms > 1 ? "bigBoom" : "boom", 60);
         fx.shake(booms);
+    } else if (slams) {
+        play("slam", 60);
+        fx.shake(0.35);
     }
 }
 
@@ -362,6 +432,8 @@ function onGameOver(msg) {
     const s = store.getState();
     const played = s.me && msg.standings.some((r) => r.id === s.me.id);
     store.setState({ result: msg });
+    setMusic(null);
+    setSuddenAt(null);
     if (!played) {
         const text = msg.winner ? `${msg.winner.nickname} won the round` : msg.team ? `${msg.team.players.join(" & ")} won the round` : "The round ended in a draw";
         addMessage({ kind: "sys", text });
@@ -515,6 +587,10 @@ function applySettings(st) {
     document.body.classList.toggle("reduce-motion", st.reduceMotion);
     document.getElementById("perf").classList.toggle("hidden", !st.fps);
     fx.setFxOptions({ motion: !st.reduceMotion, shake: st.shake });
+    setMusicEnabled(st.music && st.sound);
+    if (st.music && st.sound && store.getState().screen === "game" && store.getState().game && store.getState().game.intro === null) {
+        setMusic(store.getState().game.sudden ? 2 : 0);
+    }
 }
 applySettings(store.getState().settings);
 
@@ -547,11 +623,13 @@ function afterRender(state) {
     document.body.classList.toggle("on-game", state.screen === "game");
     findElements(root);
     fx.findFxElements(root);
+    findRunners(root);
 
     const log = root.querySelector(".chat-log");
     if (log && (state.messages.length !== last.msgs || state.screen !== last.screen)) log.scrollTop = log.scrollHeight;
 
     if (state.screen !== last.screen) {
+        if (state.screen !== "game") setMusic(null);
         if (state.screen === "home") {
             const nick = document.getElementById("nick");
             if (nick) nick.focus();

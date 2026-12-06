@@ -2,7 +2,7 @@
 //
 // The arena is drawn at its design size (744 x 648) and scaled to fit the window with one
 // CSS transform (--k, set on resize). Inside, every cell and entity is 48 px, and anything
-// that moves is positioned with translate3d(x * 100%, y * 100%) of a one-cell element.
+// that moves is positioned with translate(x * 100%, y * 100%) (2D: no layer for static things) of a one-cell element.
 import { h } from "/framework/index.js";
 import { WALL, BLOCK, SPAWNS } from "/shared/map.js";
 import { BASE_SPEED, SPEED_STEP } from "/shared/constants.js";
@@ -11,7 +11,8 @@ import { chatView } from "./chat.js";
 import { FX_SLOTS } from "../fx.js";
 import { POWERUPS, TEAMS, MODES_INFO } from "../theme.js";
 
-const at = (x, y) => `translate3d(${x * 100}%, ${y * 100}%, 0)`;
+// 2D translate on purpose: translate3d would give every static bomb/flame/power-up its own compositor layer
+const at = (x, y) => `translate(${x * 100}%, ${y * 100}%)`;
 export const ord = (n) => n + ({ 1: "st", 2: "nd", 3: "rd" }[n] || "th");
 
 // which flame piece to draw in a cell, from its burning neighbours
@@ -42,6 +43,11 @@ function boardView(state) {
         let k = (x + y) % 2 ? "fb" : "fa";
         if (c === WALL) k = x === 0 || y === 0 || x === map.cols - 1 || y === map.rows - 1 ? "rim" : "wall";
         else if (c === BLOCK) k = "crate";
+        else {
+            // floor: shaded under a block above it (a cast shadow), and a few tufts of grass
+            if (y > 0 && map.cells[i - map.cols] !== ".") k += " shade";
+            if ((x * 7 + y * 13) % 11 === 0) k += " tuft";
+        }
         cells.push(h("div", { class: "t " + k }));
     }
     const lookOf = (id) => (game.players.find((p) => p.id === id) || {}).look || { color: "#EEF1F8" };
@@ -50,6 +56,8 @@ function boardView(state) {
         cells,
         h("div", { class: "layer" },
             state.settings.blastPreview && game.danger.map((d) => h("div", { class: "ent dz" + (d.soon ? " soon" : ""), style: `transform: ${at(d.x, d.y)}` }))),
+        h("div", { class: "layer" },
+            game.closing.map((c) => h("div", { key: `${c.x},${c.y}`, class: "ent dz closing", style: `transform: ${at(c.x, c.y)}` }))),
         h("div", { class: "layer" },
             game.powerups.map((u) => h("div", { key: `${u.x},${u.y}`, class: "ent pu", style: `transform: ${at(u.x, u.y)}`, title: POWERUPS[u.type].label },
                 h("div", { class: "chip", style: `color: ${POWERUPS[u.type].color}` }, icon(u.type))))),
@@ -63,8 +71,8 @@ function boardView(state) {
                 "data-end": String(b.end),
                 "data-total": String(b.total),
             },
-            h("div", { class: "ring" }), h("div", { class: "ball" }), h("div", { class: "fuse" }), h("div", { class: "spark" }),
-            h("div", { class: "fz" }, h("b"))))),
+            h("div", { class: "ring" }), h("div", { class: "fz" }, h("b")), h("div", { class: "fuse" }),
+            h("div", { class: "ball" }), h("div", { class: "spark" })))),
         h("div", { class: "layer" },
             game.players.map((p) => {
                 const mine = me && p.id === me.id;
@@ -132,12 +140,19 @@ function overlays(state, actions) {
                 h("b", {}, "You're a ghost"),
                 h("span", {}, "Touch a living player to come back with 1 life. A flame ends you for good."))));
     }
+    if (game.suddenFlash) {
+        out.push(h("div", { class: "overlay sd-title" },
+            h("div", { class: "num sd" }, "SUDDEN DEATH"),
+            h("div", { class: "hint-box" },
+                h("b", {}, "The walls are closing in"),
+                h("span", {}, "Bombs are faster and reach one cell further. Get to the middle!"))));
+    }
     if (game.fate && game.fate.kind === "out") {
         out.push(h("div", { class: "banner", role: "status" },
             h("div", { class: "avatar" }, meP && pod(meP.look)),
             h("div", { class: "banner-text" },
                 h("b", {}, `You're out · ${ord(game.fate.place)} place`),
-                h("span", {}, (game.fate.by ? `Caught by ${game.fate.by}'s blast. ` : "") + "Keep watching, the chat stays open.")),
+                h("span", {}, (game.fate.crushed ? "The walls got you. " : game.fate.by ? `Caught by ${game.fate.by}'s blast. ` : "") + "Keep watching, the chat stays open.")),
             h("button", { type: "button", class: "btn ghost sm", onclick: actions.backToLobby }, "Leave")));
     }
     return out;
@@ -169,7 +184,8 @@ export function gameView(state, actions) {
                 h("span", { class: "brand-name", style: "font-size: 20px" }, "FUSEBOX"),
                 h("span", { class: "round-info" }, `Round ${game.round} · ${modeLabel} · ${game.players.length} players`),
                 spectating && h("span", { class: "badge" }, "SPECTATING")),
-            h("div", { class: "timebox", title: "Round time" }, icon("clock"), h("b", { "data-live": "clock" }, "0:00")),
+            h("div", { class: "timebox" + (game.sudden ? " sudden" : ""), title: "Round time" }, icon("clock"), h("b", { "data-live": "clock" }, "0:00"),
+                game.sudden ? h("span", { class: "sd-tag" }, "SUDDEN DEATH") : h("span", { class: "sd-tag soon", "data-live": "sd" })),
             h("div", { class: "top-actions" },
                 h("span", { class: "ping", title: "Round trip to the server" },
                     h("span", { class: "dot " + (state.ping === null ? "warn" : state.ping > 80 ? "warn" : "") }),
@@ -181,8 +197,12 @@ export function gameView(state, actions) {
                 game.players.map((p) => playerCard(p, game.hud[p.id], state))),
             h("div", { class: "arena-col" },
                 h("div", { class: "arena-slot" },
-                    h("section", { class: "arena", "aria-label": "Arena" },
+                    h("section", { class: "arena" + (game.sudden ? " sudden" : ""), "aria-label": "Arena" },
+                        // lamps come first and sit under the board: painted before the moving players,
+                        // so the browser never has to give them layers of their own (overlap)
+                        ["tl", "tr", "bl", "br"].map((c) => h("i", { class: "lamp lamp-" + c, "aria-hidden": "true" })),
                         h("div", { class: "arena-shake" }, boardView(state)),
+                        game.sudden && h("div", { class: "sd-glow", "aria-hidden": "true" }),
                         overlays(state, actions))),
                 h("div", { class: "game-keys" },
                     h("span", {}, kbd("WASD"), " / arrows move"),

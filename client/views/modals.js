@@ -13,6 +13,7 @@ const TOGGLES = [
     ["reduceMotion", "Reduce motion", "Stops bobbing, confetti, shake and blast flicker"],
     ["shapes", "Shape markers", "Shows ● ■ ▲ ◆ on players, not just colours"],
     ["chatSound", "Chat sound", "A soft tick when someone writes"],
+    ["music", "Match music", "A beat during rounds that gets faster and harder in sudden death"],
 ];
 
 const KEY_ROWS = [
@@ -46,7 +47,7 @@ function settingsDialog(state, actions) {
     } else if (settingsTab === "About") {
         body = h("div", { class: "about" },
             h("p", {}, h("b", {}, "Connection. "), state.ping === null ? "Measuring…" : `${state.ping} ms to the server`, `, ${TICK_RATE} updates a second.`),
-            h("p", {}, h("b", {}, "Controls. "), "Your own pod moves the instant you press a key (the game predicts it with the same rules as the server, then double-checks)."),
+            h("p", {}, h("b", {}, "Controls. "), "Your own character moves the instant you press a key (the game predicts it with the same rules as the server, then double-checks)."),
             h("p", {}, h("b", {}, "Rendering. "), "60 fps target. The board is plain DOM drawn by mini-framework, moved with transforms. No canvas."),
             h("p", {}, h("b", {}, "Build. "), "mini-framework, a hand-written WebSocket server, zero dependencies."));
     } else {
@@ -106,7 +107,7 @@ function helpDialog(state, actions) {
                 h("div", { class: "hstep" }, h("span", { class: "n" }, "1"), h("span", {}, h("b", {}, "Start in a corner. "), "Each corner has room to drop a first bomb and step aside.")),
                 h("div", { class: "hstep" }, h("span", { class: "n" }, "2"), h("span", {}, h("b", {}, "Break crates. "), "Grey walls never break. Crates sometimes drop a power-up.")),
                 h("div", { class: "hstep" }, h("span", { class: "n" }, "3"), h("span", {}, h("b", {}, "Get hit, lose a life. "), "You flash and get a short shield. After 3 you become a ghost: touch a player to come back.")),
-                h("div", { class: "hstep" }, h("span", { class: "n" }, "4"), h("span", {}, h("b", {}, "Last pod standing wins.")))),
+                h("div", { class: "hstep" }, h("span", { class: "n" }, "4"), h("span", {}, h("b", {}, "Last one standing wins.")))),
             h("div", { class: "help-col" },
                 h("h3", {}, "Reading a blast"),
                 h("div", { class: "blast-demo", "aria-hidden": "true" }, DEMO.flat().map((k) => h("div", { class: k }))),

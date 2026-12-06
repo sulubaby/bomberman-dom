@@ -36,12 +36,12 @@ function slotsView(state) {
         const you = me && r.id === me.id;
         const lp = lobby.players.find((p) => p.id === r.id);
         const sub = r.bot ? "Computer · " + look.corner
-            : r.team === 0 || r.team === 1 ? `${TEAMS[r.team].name} · ${look.corner}`
-            : `${look.corner} spawn`;
+            : r.team === 0 || r.team === 1 ? `${look.name} · ${TEAMS[r.team].name}`
+            : `Plays as ${look.name} · ${look.corner.toLowerCase()}`;
         cards.push(h("div", { class: "slot" + (you ? " you" : ""), style: `--c: ${look.color}` },
             h("span", { class: "slot-num" }, h("span", { class: `shp ${look.shape}` }), `P${slot + 1}`),
             you && h("span", { class: "tag-you" }, "YOU"),
-            pod(look, { cls: "big" }),
+            h("div", { class: "pedestal" }, pod(look, { cls: "big wave", attrs: { "data-dir": "down" } })),
             h("div", { class: "slot-name" },
                 h("b", {}, r.nickname),
                 h("small", {}, lp && lp.inGame ? "Playing a round" : sub))));

@@ -10,11 +10,14 @@
 // Teams mode: Team Amber (left corners) and Team Sky (right corners), so team-mates share a
 // colour family and keep their own shape. Co-op: the bot is a grey robot.
 
+// Each corner also has its own character (styles.css "characters"):
+//   blaze: spiky red hair, flying goggles · nova: ponytail and headphones
+//   pip: striped beanie, pigtails, overalls · rook: top knot and a ninja headband
 export const PLAYER_LOOKS = [
-    { color: "#FFB547", shape: "circle", corner: "Top-left" },
-    { color: "#4CC9F0", shape: "square", corner: "Top-right" },
-    { color: "#FF5D8F", shape: "triangle", corner: "Bottom-left" },
-    { color: "#A78BFA", shape: "diamond", corner: "Bottom-right" },
+    { color: "#FFB547", shape: "circle", corner: "Top-left", char: "blaze", name: "Blaze", skin: "#C98B5E", hair: "#E2462B" },
+    { color: "#4CC9F0", shape: "square", corner: "Top-right", char: "nova", name: "Nova", skin: "#F6D2B5", hair: "#2B2F6B" },
+    { color: "#FF5D8F", shape: "triangle", corner: "Bottom-left", char: "pip", name: "Pip", skin: "#EAB48A", hair: "#D8662E" },
+    { color: "#A78BFA", shape: "diamond", corner: "Bottom-right", char: "rook", name: "Rook", skin: "#8D5A3B", hair: "#15131C" },
 ];
 
 export const TEAMS = [
@@ -27,7 +30,7 @@ export const BOT_COLOR = "#9AA3AD";
 // r = { slot, team, bot } (a roster entry)
 export function lookOf(r) {
     const base = PLAYER_LOOKS[r.slot] || PLAYER_LOOKS[0];
-    if (r.bot) return { ...base, color: BOT_COLOR, shape: "square", bot: true };
+    if (r.bot) return { ...base, color: BOT_COLOR, shape: "square", bot: true, char: "robot", name: "Bot", skin: "#C9D0DA", hair: "#6F7894" };
     if (r.team === 0 || r.team === 1) {
         // team-mates: same family, the first one in the bright shade
         const team = TEAMS[r.team];
@@ -49,8 +52,8 @@ export const POWERUPS = {
 };
 
 export const MODES_INFO = {
-    ffa: { label: "Free for all", text: "Everyone for themselves. Last pod standing wins.", icon: "swords" },
-    teams: { label: "Teams 2v2", text: "Amber vs Sky. Last team with a pod left wins.", icon: "team" },
+    ffa: { label: "Free for all", text: "Everyone for themselves. Last one standing wins.", icon: "swords" },
+    teams: { label: "Teams 2v2", text: "Amber vs Sky. Last team with someone left wins.", icon: "team" },
     coop: { label: "Co-op vs Bot", text: "1–3 players against the computer. Beat it together.", icon: "bot" },
 };
 

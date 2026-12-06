@@ -28,7 +28,10 @@ export const MSG = {
                              //     intro?: ms left of the "3, 2, 1, GO" freeze,
                              //     events?: [{ e, ... }] what happened this tick:
                              //       bomb {x,y,id} · boom {x,y,id} · crate {x,y} · pickup {id,type,x,y}
-                             //       hit {id,by,lives} · revive {id} · gone {id,by} (ghost burned) · left {id} }
+                             //       hit {id,by,lives} · revive {id} · gone {id,by} (ghost burned) · left {id}
+                             //       warn {inMs} · sudden · close {x,y,n} (a wall dropped) · crushed {id} }
+                             //   sd: ms until sudden death (> 0), or -(next spiral index + 1) once it runs
+                             //   bombs also carry total (the fuse they started with); the bomb event carries from {x,y}
                              //   t = ms since the game started; x/y in cells (cell centre = whole number)
                              //   bombs/flames/powerups are only sent on ticks where they changed;
                              //   cells = map cells that changed this tick (a block destroyed)

@@ -9,7 +9,7 @@
 //   board ─┬─ cells
 //          ├─ bombs / flames / players ...
 //          └─ fx layer: [slot][slot][slot]... (round robin)
-export const FX_SLOTS = 48;
+export const FX_SLOTS = 64;
 
 let slots = [];
 let next = 0;
@@ -39,7 +39,7 @@ function spawn(kind, x, y, keyframes, timing, text = "") {
     const el = take();
     if (!el) return;
     el.className = "fx-slot fx-" + kind;
-    el.style.transform = `translate3d(${x * 100}%, ${y * 100}%, 0)`;
+    el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
     const inner = el.firstChild;
     inner.dataset.text = text;
     inner.animate(keyframes, { fill: "forwards", ...timing }).onfinish = () => {
@@ -79,6 +79,54 @@ export function blast(x, y, big = false) {
         { transform: "scale(.4)", opacity: 0.9 },
         { transform: `scale(${big ? 3.6 : 2.8})`, opacity: 0 },
     ], { duration: 420, easing: "cubic-bezier(.1,.6,.3,1)" });
+    // a dark smoke puff that rises after the flash
+    spawn("smoke", x, y, [
+        { transform: "translateY(0) scale(.5)", opacity: 0 },
+        { transform: "translateY(-10%) scale(1.2)", opacity: 0.55, offset: 0.3 },
+        { transform: "translateY(-45%) scale(1.8)", opacity: 0 },
+    ], { duration: 900, delay: 120, easing: "ease-out" });
+    embers(x, y, big ? 7 : 5);
+}
+
+// hot embers thrown out of an explosion
+export function embers(x, y, n = 5) {
+    if (!options.motion) return;
+    for (let i = 0; i < n; i++) {
+        const ang = rnd(0, Math.PI * 2);
+        const dist = rnd(60, 130);
+        spawn("ember", x, y, [
+            { transform: "translate(0,0) scale(1)", opacity: 1 },
+            { transform: `translate(${Math.cos(ang) * dist}%, ${Math.sin(ang) * dist - 30}%) scale(.4)`, opacity: 0 },
+        ], { duration: rnd(380, 620), easing: "cubic-bezier(.15,.8,.35,1)" });
+    }
+}
+
+// sudden death: a wall block slams down onto a cell, with a dust burst when it lands
+export function slam(x, y) {
+    spawn("slab", x, y, [
+        { transform: "translateY(-160%) scale(1.25)", opacity: 0 },
+        { transform: "translateY(-60%) scale(1.12)", opacity: 1, offset: 0.4 },
+        { transform: "translateY(0) scale(1)", opacity: 1, offset: 0.8 },
+        { transform: "translateY(0) scale(1)", opacity: 0 },
+    ], { duration: 260, easing: "cubic-bezier(.5,0,.9,.6)" });
+    spawn("dust", x, y, [
+        { transform: "scale(.6)", opacity: 0.8 },
+        { transform: "scale(1.9)", opacity: 0 },
+    ], { duration: 420, delay: 200, easing: "ease-out" });
+}
+
+// a comic-book word over an explosion: "BOOM!", bigger words for chains
+const WORDS = ["BOOM!", "POW!", "BLAM!", "KABOOM!"];
+export function boomWord(x, y, n = 1) {
+    if (!options.motion) return;
+    const text = n >= 3 ? "MEGA BOOM!" : n === 2 ? "KABOOM!" : WORDS[Math.floor(Math.random() * 3)];
+    const rot = rnd(-14, 14);
+    spawn("word", x, y, [
+        { transform: `translate(0, -20%) scale(.2) rotate(${rot - 20}deg)`, opacity: 0 },
+        { transform: `translate(0, -70%) scale(${n > 1 ? 1.35 : 1.1}) rotate(${rot}deg)`, opacity: 1, offset: 0.18 },
+        { transform: `translate(0, -85%) scale(${n > 1 ? 1.25 : 1}) rotate(${rot}deg)`, opacity: 1, offset: 0.7 },
+        { transform: `translate(0, -110%) scale(.9) rotate(${rot}deg)`, opacity: 0 },
+    ], { duration: 750, easing: "cubic-bezier(.2,1.4,.4,1)" }, text);
 }
 
 // text floating up from a cell: "+1 FLAME"
@@ -126,7 +174,7 @@ export function spawnPing(x, y, color) {
 let shakeAnim = null;
 export function shake(strength = 1) {
     if (!shakeEl || !options.shake || !options.motion) return;
-    const s = Math.min(3, strength) * 3;
+    const s = Math.min(3, strength) * 3; // strength .3 = a small thud
     if (shakeAnim) shakeAnim.cancel();
     shakeAnim = shakeEl.animate([
         { transform: "translate(0,0)" },

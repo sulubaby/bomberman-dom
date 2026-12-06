@@ -18,6 +18,9 @@ let elements = new Map(); // id -> player element (refreshed after each framewor
 let fuses = [];           // [{ el, bar, end, total }]
 let clockEl = null;
 let clockText = "";
+let sdEl = null;          // "SUDDEN DEATH IN 7" countdown in the top bar
+let sdAt = null;          // performance.now() when sudden death starts (after the warning)
+let sdText = "";
 const drawn = new Map();  // id -> { x, y } last drawn position (for effects)
 
 export function setMe(id, pred) {
@@ -45,6 +48,25 @@ export function drawnPosition(id) {
     return drawn.get(id) || null;
 }
 
+// briefly switch a pose on a player's figure: flagPlayer(id, "hit", 420) sets data-hit="true"
+// for 420 ms (CSS in styles.css "players on the board" plays the matching animation)
+const flagTimers = new Map();
+export function flagPlayer(id, name, ms) {
+    const el = elements.get(id);
+    if (!el) return;
+    const key = `${id}:${name}`;
+    clearTimeout(flagTimers.get(key));
+    el.dataset[name] = "false"; // restart the animation if it was already playing
+    requestAnimationFrame(() => { el.dataset[name] = "true"; });
+    flagTimers.set(key, setTimeout(() => { el.dataset[name] = "false"; }, ms + 20));
+}
+
+export function setSuddenAt(t) {
+    sdAt = t;
+    sdText = "";
+    if (sdEl) sdEl.textContent = "";
+}
+
 // called after each framework render: elements may have been (re)created
 export function findElements(root) {
     elements = new Map();
@@ -56,6 +78,8 @@ export function findElements(root) {
         fuses.push({ el, bar: el.querySelector(".fz b"), end: Number(el.dataset.end), total: Number(el.dataset.total) });
     }
     clockEl = root.querySelector("[data-live=clock]");
+    sdEl = root.querySelector("[data-live=sd]");
+    if (sdEl) sdEl.textContent = sdText;
     if (clockEl) clockEl.textContent = clockText || "0:00";
 }
 
@@ -68,6 +92,14 @@ onFrame((dt, now) => {
         const left = Math.max(0, (f.end - now) / f.total);
         if (f.bar) f.bar.style.transform = `scaleX(${left})`;
         setData(f.el, "hot", String(f.end - now < 900));
+    }
+
+    if (sdEl) {
+        const text = sdAt === null ? "" : `Sudden death in ${Math.max(0, Math.ceil((sdAt - now) / 1000))}`;
+        if (text !== sdText) {
+            sdText = text;
+            sdEl.textContent = text;
+        }
     }
 
     if (snapshots.length === 0) return;

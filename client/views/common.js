@@ -3,37 +3,28 @@ import { h } from "/framework/index.js";
 
 export const icon = (name, cls = "") => h("span", { class: `ic ic-${name} ${cls}`, "aria-hidden": "true" });
 
-// a player figure: a little person (a robot for the bot), drawn with plain divs.
-// look = { color, shape, bot }
+// a player figure: a pixel-art ninja (a robot for the bot) from a walk sprite sheet.
+// look = { color, shape, char, bot }
 //
-//   .pod ─ .sh shadow (the name tag, if any, comes last, over the hair)
-//        └ .bd  body bounce (walk bounce; idle breathing only on .big lobby figures)
-//            └ .fig  facing: mirrored for "left"
-//                ├ .ar.b         back arm
-//                ├ .tr           shirt in the player's colour, with the shape marker
-//                ├ .ar.f         front arm (throws the bomb)
-//                ├ .hd           head: .hb hair behind, .hr hair / hat, .vs eyes, .acc accessory
-//                ├ .hit          white flash when hit
-//                └ .lgs          both legs (::before/::after); last, so nothing painted later overlaps
-//                                its animated layer (overlap would promote more layers)
-// The board writes data-dir / data-moving / data-hit / data-throw on .pod (client/players.js),
-// and CSS picks the pose. Every animation is a transform or opacity change.
+//   .pod ─ .sh     shadow
+//        ├ .spr    a 48 x 48 window onto the sheet (16 px art drawn 3x, pixelated)
+//        │  └ .sheet   the whole 4 x 4 walk sheet: columns = facing (down up left right),
+//        │             rows = the 4 walk frames. Facing picks the column (left), walking
+//        │             steps through the rows with one transform animation.
+//        └ name tag (board only)
+// The board writes data-dir / data-moving / data-hit / data-ghost ... on .pod (client/players.js)
+// and CSS picks the pose.
 export function pod(look, { cls = "", tag = null, attrs = {} } = {}) {
-    const vars = `--c: ${look.color}` + (look.skin ? `; --skin: ${look.skin}; --hair: ${look.hair}` : "");
+    const vars = `--c: ${look.color}`;
     const style = attrs.style ? `${vars}; ${attrs.style}` : vars;
-    return h("div", { class: `pod ${look.bot ? "bot" : ""} ch-${look.char || "plain"} ${cls}`, ...attrs, style },
-        h("div", { class: "sh" }),
-        h("div", { class: "bd" },
-            h("div", { class: "fig" },
-                h("i", { class: "ar b" }),
-                h("div", { class: "tr" }, h("span", { class: `mk ${look.shape}` })),
-                h("i", { class: "ar f" }),
-                h("div", { class: "hd" },
-                    h("i", { class: "hb" }), h("i", { class: "hr" }), h("div", { class: "vs" }, h("i"), h("i")), h("i", { class: "acc" })),
-                h("i", { class: "hit" }),
-                h("i", { class: "lgs" }))),
+    return h("div", { class: `pod ${look.bot ? "bot" : ""} ch-${look.char || "red"} ${cls}`, ...attrs, style },
+        h("i", { class: "sh" }),
+        h("div", { class: "spr" }, h("i", { class: "sheet" })),
         tag);
 }
+
+// a character portrait (the pack's 38 x 38 face set), for cards and lists
+export const face = (look, cls = "") => h("i", { class: `face ch-${look.char || "red"} ${cls}`, style: `--c: ${look.color}`, "aria-hidden": "true" });
 
 export function brand(sub) {
     return h("div", { class: "brand" },

@@ -13,7 +13,7 @@ const TOGGLES = [
     ["reduceMotion", "Reduce motion", "Stops bobbing, confetti, shake and blast flicker"],
     ["shapes", "Shape markers", "Shows ● ■ ▲ ◆ on players, not just colours"],
     ["chatSound", "Chat sound", "A soft tick when someone writes"],
-    ["music", "Match music", "A beat during rounds that gets faster and harder in sudden death"],
+    ["music", "Music", "A tune in the menus, and a beat during rounds that gets faster and harder in sudden death"],
 ];
 
 const KEY_ROWS = [

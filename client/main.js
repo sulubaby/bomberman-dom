@@ -588,8 +588,10 @@ function applySettings(st) {
     document.getElementById("perf").classList.toggle("hidden", !st.fps);
     fx.setFxOptions({ motion: !st.reduceMotion, shake: st.shake });
     setMusicEnabled(st.music && st.sound);
-    if (st.music && st.sound && store.getState().screen === "game" && store.getState().game && store.getState().game.intro === null) {
-        setMusic(store.getState().game.sudden ? 2 : 0);
+    const now = store.getState();
+    if (st.music && st.sound) {
+        if (now.screen !== "game") setMusic(now.screen === "results" ? "results" : "menu");
+        else if (now.game && now.game.intro === null) setMusic(now.game.sudden ? 2 : 0);
     }
 }
 applySettings(store.getState().settings);
@@ -629,7 +631,8 @@ function afterRender(state) {
     if (log && (state.messages.length !== last.msgs || state.screen !== last.screen)) log.scrollTop = log.scrollHeight;
 
     if (state.screen !== last.screen) {
-        if (state.screen !== "game") setMusic(null);
+        // menus get the menu tune; the game screen is quiet through the countdown, then the beat starts at GO
+        setMusic(state.screen === "game" ? null : state.screen === "results" ? "results" : "menu");
         if (state.screen === "home") {
             const nick = document.getElementById("nick");
             if (nick) nick.focus();

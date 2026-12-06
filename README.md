@@ -72,7 +72,9 @@ the power-ups they had collected (or a random one if they had none).
 ## Performance
 
 The FPS meter (bottom corner, can be hidden in Settings) shows frames per second, the slowest frame, dropped frames
-and how often the framework re-rendered in the last second.
+and how often the framework re-rendered in the last second. See
+[docs/EXPLANATION.md](docs/EXPLANATION.md#6-measuring-performance-built) for how the game stays
+at 60 fps and what we measured.
 
 ## Tests
 
@@ -81,3 +83,8 @@ npm test                                                   # everything
 node --test test/game.test.js                              # one file
 node --test --test-name-pattern="chain" test/game.test.js  # one test by name
 ```
+
+## Docs
+
+- [docs/EXPLANATION.md](docs/EXPLANATION.md): how it works, with diagrams
+- [docs/TODO.md](docs/TODO.md): what's done and what's left

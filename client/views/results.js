@@ -1,7 +1,7 @@
 // Screen 4: results. Winner on the podium, standings, match stats, play again.
 import { h } from "/framework/index.js";
 import { CHAT_MAX } from "/shared/constants.js";
-import { brand, icon, pod } from "./common.js";
+import { brand, icon, pod, face } from "./common.js";
 import { lookOf, TEAMS, fmtTime } from "../theme.js";
 
 const CONFETTI = ["#FFB547", "#4CC9F0", "#FF5D8F", "#A78BFA", "#3EE6A8", "#FFD166"];
@@ -99,7 +99,7 @@ export function resultsView(state, actions) {
                         const you = me && r.id === me.id;
                         return h("li", { class: r.place === 1 ? "first" : "", style: `--c: ${look.color}` },
                             h("span", { class: "place" }, String(r.place)),
-                            h("div", { class: "avatar", style: "display: grid; place-items: center; background: var(--bg)" }, pod(look)),
+                            h("div", { class: "avatar" }, face(look)),
                             h("div", { class: "who" },
                                 h("b", {}, r.nickname, you && h("span", { class: "tag" }, "YOU"), r.bot && h("span", { class: "tag" }, "BOT")),
                                 h("span", {}, note(r, result))),

@@ -2,27 +2,26 @@
 // players: every player also has a shape marker, and the two teams differ in lightness).
 //
 //   slot (= corner)   colour            shape      corner
-//   0                 amber   #FFB547   circle     top-left
-//   1                 sky     #4CC9F0   square     top-right
-//   2                 rose    #FF5D8F   triangle   bottom-left
-//   3                 violet  #A78BFA   diamond    bottom-right
+//   0                 red     #EF5B5B   circle     top-left
+//   1                 blue    #4FB3F0   square     top-right
+//   2                 green   #7CCB62   triangle   bottom-left
+//   3                 yellow  #F5C543   diamond    bottom-right
 //
-// Teams mode: Team Amber (left corners) and Team Sky (right corners), so team-mates share a
+// Teams mode: Team Fire (left corners) and Team Water (right corners), so team-mates share a
 // colour family and keep their own shape. Co-op: the bot is a grey robot.
 
-// Each corner also has its own character (styles.css "characters"):
-//   blaze: spiky red hair, flying goggles · nova: ponytail and headphones
-//   pip: striped beanie, pigtails, overalls · rook: top knot and a ninja headband
+// Each corner also has its own pixel-art ninja (client/assets/chars, from the CC0 "Ninja
+// Adventure" pack): a walk sheet, a face for the cards and a knocked-out frame.
 export const PLAYER_LOOKS = [
-    { color: "#FFB547", shape: "circle", corner: "Top-left", char: "blaze", name: "Blaze", skin: "#C98B5E", hair: "#E2462B" },
-    { color: "#4CC9F0", shape: "square", corner: "Top-right", char: "nova", name: "Nova", skin: "#F6D2B5", hair: "#2B2F6B" },
-    { color: "#FF5D8F", shape: "triangle", corner: "Bottom-left", char: "pip", name: "Pip", skin: "#EAB48A", hair: "#D8662E" },
-    { color: "#A78BFA", shape: "diamond", corner: "Bottom-right", char: "rook", name: "Rook", skin: "#8D5A3B", hair: "#15131C" },
+    { color: "#EF5B5B", shape: "circle", corner: "Top-left", char: "red", name: "Kai" },
+    { color: "#4FB3F0", shape: "square", corner: "Top-right", char: "blue", name: "Sora" },
+    { color: "#7CCB62", shape: "triangle", corner: "Bottom-left", char: "green", name: "Moss" },
+    { color: "#F5C543", shape: "diamond", corner: "Bottom-right", char: "yellow", name: "Sunny" },
 ];
 
 export const TEAMS = [
-    { name: "Team Amber", colors: ["#FFB547", "#FF8A5C"], color: "#FFB547" },
-    { name: "Team Sky", colors: ["#4CC9F0", "#7B9CFF"], color: "#4CC9F0" },
+    { name: "Team Fire", colors: ["#EF5B5B", "#FF9A4D"], color: "#EF5B5B" },
+    { name: "Team Water", colors: ["#4FB3F0", "#7B9CFF"], color: "#4FB3F0" },
 ];
 
 export const BOT_COLOR = "#9AA3AD";
@@ -30,7 +29,7 @@ export const BOT_COLOR = "#9AA3AD";
 // r = { slot, team, bot } (a roster entry)
 export function lookOf(r) {
     const base = PLAYER_LOOKS[r.slot] || PLAYER_LOOKS[0];
-    if (r.bot) return { ...base, color: BOT_COLOR, shape: "square", bot: true, char: "robot", name: "Bot", skin: "#C9D0DA", hair: "#6F7894" };
+    if (r.bot) return { ...base, color: BOT_COLOR, shape: "square", bot: true, char: "robot", name: "Bolt" };
     if (r.team === 0 || r.team === 1) {
         // team-mates: same family, the first one in the bright shade
         const team = TEAMS[r.team];
@@ -53,7 +52,7 @@ export const POWERUPS = {
 
 export const MODES_INFO = {
     ffa: { label: "Free for all", text: "Everyone for themselves. Last one standing wins.", icon: "swords" },
-    teams: { label: "Teams 2v2", text: "Amber vs Sky. Last team with someone left wins.", icon: "team" },
+    teams: { label: "Teams 2v2", text: "Fire vs Water. Last team with someone left wins.", icon: "team" },
     coop: { label: "Co-op vs Bot", text: "1–3 players against the computer. Beat it together.", icon: "bot" },
 };
 

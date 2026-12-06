@@ -104,8 +104,8 @@ export function homeView(state, actions) {
             h("section", { class: "preview", "aria-label": "Arena preview" },
                 h("div", { class: "mini-board", "aria-hidden": "true" },
                     MINI.map((k, i) => h("div", { class: `t ${k}` + (k.startsWith("f") && i >= 9 && MINI[i - 9] !== "fa" && MINI[i - 9] !== "fb" ? " shade" : "") })),
-                    h("div", { class: "ent bomb", style: "transform: translate(176px, 176px); --c: transparent; animation: none" },
-                        h("div", { class: "ball" }), h("div", { class: "fuse" }), h("div", { class: "spark" })),
+                    h("div", { class: "ent bomb", style: "transform: translate(176px, 176px) scale(.917); transform-origin: top left; animation: none" },
+                        h("i", { class: "bsh" }), h("i", { class: "bspr" })),
                     MINI_PODS.map(([x, y], i) => pod(PLAYER_LOOKS[i], {
                         cls: "runner",
                         attrs: { "data-lap": String(i), "data-moving": "true", "data-dir": "right", style: `transform: translate(${x * 44}px, ${y * 44}px)` },

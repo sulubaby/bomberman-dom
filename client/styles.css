@@ -420,7 +420,10 @@ kbd, .k {
 
 /* flames: centre, arms and end caps */
 .fl { display: grid; place-items: center; }
-.fl i { display: block; animation: burst .14s ease-out, flick .12s ease-in-out .14s infinite alternate; }
+/* the flicker runs on the whole flames layer (one layer for every flame on the board), not per cell */
+.fl i { display: block; }
+.layer.lit { animation: flick .12s ease-in-out infinite alternate; }
+.reduce-motion .layer.lit { animation: none; }
 .f-h i { width: 48px; height: 28px; background: linear-gradient(180deg, #FF6A2B, #FFC857 30%, #FFF6D6 50%, #FFC857 70%, #FF6A2B); }
 .f-v i { width: 28px; height: 48px; background: linear-gradient(90deg, #FF6A2B, #FFC857 30%, #FFF6D6 50%, #FFC857 70%, #FF6A2B); }
 .f-l i { justify-self: end; width: 42px; height: 28px; border-radius: 14px 0 0 14px; background: linear-gradient(180deg, #FF6A2B, #FFC857 30%, #FFF6D6 50%, #FFC857 70%, #FF6A2B); }
@@ -428,8 +431,7 @@ kbd, .k {
 .f-u i { align-self: end; width: 28px; height: 42px; border-radius: 14px 14px 0 0; background: linear-gradient(90deg, #FF6A2B, #FFC857 30%, #FFF6D6 50%, #FFC857 70%, #FF6A2B); }
 .f-d i { align-self: start; width: 28px; height: 42px; border-radius: 0 0 14px 14px; background: linear-gradient(90deg, #FF6A2B, #FFC857 30%, #FFF6D6 50%, #FFC857 70%, #FF6A2B); }
 .f-c i { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #FFFBEA 0, #FFFBEA 28%, #FFC857 55%, #FF6A2B 78%, rgba(255,106,43,0) 80%); }
-@keyframes burst { from { transform: scale(.3); opacity: .4; } }
-@keyframes flick { from { opacity: .82; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes flick { from { opacity: .8; } to { opacity: 1; } }
 
 /* bombs */
 .bomb .ring { position: absolute; left: 9px; bottom: 5px; width: 30px; height: 10px; border-radius: 50%; border: 2px solid var(--c); }
@@ -521,7 +523,9 @@ kbd, .k {
 /* effects pool (client/fx.js) */
 .fx-slot { position: absolute; left: 0; top: 0; width: 48px; height: 48px; pointer-events: none; }
 .fx-slot > span { display: none; position: absolute; }
-.fx-shard > span { display: block; left: 18px; top: 18px; width: 12px; height: 12px; border-radius: 3px; background: #B9773F; box-shadow: inset 0 0 0 2px #7E4624; }
+/* shards and embers: one small element, every piece is one of its box-shadows (set in fx.js), so a whole
+   burst is one animation (one layer). Scaling the element spreads the shadows outward. */
+.fx-shards > span { display: block; left: 23px; top: 23px; width: 2px; height: 2px; }
 .fx-dust > span { display: block; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(210,170,120,.6), rgba(210,170,120,0) 70%); }
 .fx-flash > span { display: block; inset: -6px; border-radius: 50%; background: radial-gradient(circle, #FFFBEA 0, rgba(255,200,87,.9) 35%, rgba(255,106,43,0) 70%); }
 .fx-ring > span { display: block; inset: 4px; border-radius: 50%; border: 3px solid #FFC857; }
@@ -529,7 +533,7 @@ kbd, .k {
 .fx-pop > span::after { content: attr(data-text); }
 .fx-sparkle > span { display: block; inset: 4px; background: var(--fx); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 .fx-poof > span { display: block; inset: 2px; border-radius: 50%; background: radial-gradient(circle, var(--fx) 0, transparent 70%); }
-.fx-ember > span { display: block; left: 21px; top: 21px; width: 6px; height: 6px; border-radius: 50%; background: #FFE08A; box-shadow: 0 0 6px 2px rgba(255,140,40,.8); }
+.fx-embers > span { display: block; left: 23px; top: 23px; width: 2px; height: 2px; border-radius: 50%; }
 .fx-smoke > span { display: block; inset: 2px; border-radius: 50%; background: radial-gradient(circle, rgba(40,36,50,.85) 0, rgba(40,36,50,0) 70%); }
 .fx-slab > span { display: block; inset: 0; border-radius: 6px; background: #3A4366; box-shadow: inset 0 3px 0 rgba(255,255,255,.12), inset 0 -6px 0 rgba(0,0,0,.35), 0 10px 14px rgba(0,0,0,.45); }
 .fx-ping > span { display: block; left: -8px; top: -8px; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--fx); }

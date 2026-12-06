@@ -30,39 +30,49 @@ function take() {
     if (!slots.length) return null;
     const el = slots[next];
     next = (next + 1) % slots.length;
-    for (const a of el.getAnimations()) a.cancel();
+    for (const a of el.getAnimations({ subtree: true })) a.cancel();
     return el;
 }
 
-// one slot at cell (x, y) with a kind (CSS class) and a text, animated with keyframes
-function spawn(kind, x, y, keyframes, timing, text = "") {
+// one slot at cell (x, y) with a kind (CSS class) and a text, animated with keyframes.
+// shadows: optional box-shadow list for the inner element (shards / embers drawn as shadows)
+function spawn(kind, x, y, keyframes, timing, text = "", shadows = "") {
     const el = take();
     if (!el) return;
     el.className = "fx-slot fx-" + kind;
-    el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+    // placed with left/top and the slot itself is animated: one layer per running effect (animating
+    // an inner element made the browser promote the slot too, for overlap)
+    el.style.left = `${x * 48}px`;
+    el.style.top = `${y * 48}px`;
     const inner = el.firstChild;
     inner.dataset.text = text;
-    inner.animate(keyframes, { fill: "forwards", ...timing }).onfinish = () => {
+    inner.style.boxShadow = shadows;
+    const anim = el.animate(keyframes, { fill: "forwards", ...timing });
+    anim.onfinish = () => {
         el.className = "fx-slot";
+        anim.cancel(); // a finished animation that still holds its end state would keep the layer alive
     };
 }
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-// a crate breaks: 6 splinters fly out and fall
+// a crate breaks: splinters fly out and fall. All splinters are box-shadows of one element, so the
+// whole burst is a single animation (one compositor layer instead of one per splinter).
 export function debris(x, y) {
-    const n = options.motion ? 6 : 3;
+    const n = options.motion ? 7 : 4;
+    const pieces = [];
     for (let i = 0; i < n; i++) {
         const ang = (i / n) * Math.PI * 2 + rnd(-0.4, 0.4);
-        const dist = rnd(30, 70);
-        const dx = Math.cos(ang) * dist;
-        const dy = Math.sin(ang) * dist - 10;
-        spawn("shard", x, y, [
-            { transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1 },
-            { transform: `translate(${dx}%, ${dy}%) rotate(${rnd(-260, 260)}deg) scale(.9)`, opacity: 1, offset: 0.55 },
-            { transform: `translate(${dx * 1.15}%, ${dy + 40}%) rotate(${rnd(-400, 400)}deg) scale(.6)`, opacity: 0 },
-        ], { duration: rnd(450, 650), easing: "cubic-bezier(.2,.7,.4,1)" });
+        const d = rnd(6, 14);
+        const c = i % 2 ? "#7E4624" : "#B9773F";
+        pieces.push(`${(Math.cos(ang) * d).toFixed(1)}px ${(Math.sin(ang) * d - 3).toFixed(1)}px 0 ${i % 3 ? 2 : 3}px ${c}`);
     }
+    const r = rnd(-120, 120);
+    spawn("shards", x, y, [
+        { transform: "translate(0,0) rotate(0deg) scale(.4)", opacity: 1 },
+        { transform: `translate(0,-6%) rotate(${r}deg) scale(2)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(0,30%) rotate(${r * 1.6}deg) scale(2.3)`, opacity: 0 },
+    ], { duration: 560, easing: "cubic-bezier(.2,.7,.4,1)" }, "", pieces.join(", "));
     spawn("dust", x, y, [
         { transform: "scale(.4)", opacity: 0.7 },
         { transform: "scale(1.5)", opacity: 0 },
@@ -88,17 +98,19 @@ export function blast(x, y, big = false) {
     embers(x, y, big ? 7 : 5);
 }
 
-// hot embers thrown out of an explosion
+// hot embers thrown out of an explosion: like debris, one element with an ember per box-shadow
 export function embers(x, y, n = 5) {
     if (!options.motion) return;
+    const pieces = [];
     for (let i = 0; i < n; i++) {
         const ang = rnd(0, Math.PI * 2);
-        const dist = rnd(60, 130);
-        spawn("ember", x, y, [
-            { transform: "translate(0,0) scale(1)", opacity: 1 },
-            { transform: `translate(${Math.cos(ang) * dist}%, ${Math.sin(ang) * dist - 30}%) scale(.4)`, opacity: 0 },
-        ], { duration: rnd(380, 620), easing: "cubic-bezier(.15,.8,.35,1)" });
+        const d = rnd(16, 34);
+        pieces.push(`${(Math.cos(ang) * d).toFixed(1)}px ${(Math.sin(ang) * d - 8).toFixed(1)}px 2px 1px #FFE08A`);
     }
+    spawn("embers", x, y, [
+        { transform: "scale(.3) rotate(0deg)", opacity: 1 },
+        { transform: `scale(1.8) rotate(${rnd(-40, 40)}deg)`, opacity: 0 },
+    ], { duration: 560, easing: "cubic-bezier(.15,.8,.35,1)" }, "", pieces.join(", "));
 }
 
 // sudden death: a wall block slams down onto a cell, with a dust burst when it lands

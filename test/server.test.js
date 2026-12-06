@@ -50,6 +50,19 @@ test("serves the client page and framework", async () => {
     assert.equal(shared.status, 200);
 });
 
+test("serves byte ranges (music streaming)", async () => {
+    const full = await fetch(`${base}/client/assets/music/menu.ogg`);
+    assert.equal(full.status, 200);
+    assert.equal(full.headers.get("content-type"), "audio/ogg");
+    const size = (await full.arrayBuffer()).byteLength;
+    const part = await fetch(`${base}/client/assets/music/menu.ogg`, { headers: { Range: "bytes=10-19" } });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get("content-range"), `bytes 10-19/${size}`);
+    assert.equal((await part.arrayBuffer()).byteLength, 10);
+    const bad = await fetch(`${base}/client/assets/music/menu.ogg`, { headers: { Range: `bytes=${size + 5}-` } });
+    assert.equal(bad.status, 416);
+});
+
 test("does not serve files outside the public folders", async () => {
     assert.equal(await rawGet("/package.json"), 404);
     assert.equal(await rawGet("/server/index.js"), 404);

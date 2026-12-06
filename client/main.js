@@ -101,7 +101,7 @@ function dangerCells(map, bombs) {
                 const y = b.y + dy * n;
                 const c = map.cells[y * map.cols + x];
                 if (c === undefined || c === WALL) break;
-                out.set(`${x},${y}`, { x, y });
+                out.set(`${x},${y}`, { x, y, crate: c === BLOCK });
                 if (c === BLOCK) break;
             }
         }

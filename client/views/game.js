@@ -57,7 +57,7 @@ function boardView(state) {
     return h("div", { class: "board" },
         cells,
         h("div", { class: "layer" },
-            state.settings.blastPreview && game.danger.map((d) => h("div", { class: "ent dz" + (d.soon ? " soon" : ""), style: `transform: ${at(d.x, d.y)}` }))),
+            state.settings.blastPreview && game.danger.map((d) => h("div", { class: "ent dz" + (d.crate ? " hits" : "") + (d.soon ? " soon" : ""), style: `transform: ${at(d.x, d.y)}` }))),
         h("div", { class: "layer" },
             game.closing.map((c) => h("div", { key: `${c.x},${c.y}`, class: "ent dz closing", style: `transform: ${at(c.x, c.y)}` }))),
         h("div", { class: "layer" },

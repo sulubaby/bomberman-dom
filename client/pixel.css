@@ -147,8 +147,15 @@ kbd, .k { font-size: 10px; padding: 5px 7px; border-radius: 0; background: var(-
 .crate { background-image: url(/client/assets/tiles/crate.png), url(/client/assets/tiles/grass-a.png); }
 .t.wall, .t.rim, .t.crate { box-shadow: none; border: 0; border-radius: 0; }
 .t::before, .t::after { display: none !important; }
-.dz { border-radius: 0; background: repeating-linear-gradient(135deg, rgba(239, 125, 87, .35) 0 6px, rgba(239, 125, 87, .08) 6px 12px); }
-.dz.soon { background: repeating-linear-gradient(135deg, rgba(232, 74, 95, .55) 0 6px, rgba(232, 74, 95, .18) 6px 12px); }
+/* blast preview: a dark wash + bold yellow stripes + a bright frame, so it reads on grass and crates */
+.dz { border-radius: 0;
+    background: repeating-linear-gradient(135deg, rgba(255, 205, 117, .6) 0 6px, transparent 6px 12px), rgba(26, 28, 44, .45);
+    box-shadow: inset 0 0 0 3px #FFCD75; }
+.dz.hits { background: repeating-linear-gradient(135deg, rgba(255, 205, 117, .45) 0 6px, transparent 6px 12px), rgba(26, 28, 44, .25);
+    box-shadow: inset 0 0 0 3px #FFCD75, inset 0 0 0 6px #1A1C2C; }
+.dz.soon { background: repeating-linear-gradient(135deg, rgba(255, 80, 96, .8) 0 6px, transparent 6px 12px), rgba(90, 10, 30, .5);
+    box-shadow: inset 0 0 0 3px #FF5060; }
+.dz.soon.hits { box-shadow: inset 0 0 0 3px #FF5060, inset 0 0 0 6px #1A1C2C; }
 .dz.closing { background: repeating-linear-gradient(45deg, rgba(232, 74, 95, .6) 0 6px, rgba(26, 28, 44, .55) 6px 12px); }
 
 /* power-ups: a framed pixel icon that bobs (one transform animation each) */

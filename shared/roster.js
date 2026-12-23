@@ -9,7 +9,7 @@ export function makeRoster(list, mode) {
     if (mode === "coop") {
         const humans = list.slice(0, MAX_PLAYERS - 1)
             .map((p, slot) => ({ id: p.id, nickname: p.nickname, slot, team: 0 }));
-        return [...humans, { id: BOT_ID, nickname: "Bot", slot: MAX_PLAYERS - 1, team: 1, bot: true }];
+        return [...humans, { id: BOT_ID, nickname: "Breaker", slot: MAX_PLAYERS - 1, team: 1, bot: true }];
     }
     if (mode !== "teams") {
         return list.map((p, slot) => ({ id: p.id, nickname: p.nickname, slot, team: null }));

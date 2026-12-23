@@ -32,5 +32,5 @@ export function chatView(state, actions, { title, sub, placeholder, inline = fal
                     oninput: (e) => actions.setChatDraft(e.target.value),
                 }),
                 h("button", { type: "submit", class: "send", "aria-label": "Send message" }, icon("send"))),
-            quick && h("span", { class: "chat-hint" }, "Keys 1–4 send a quick line without leaving the game. Esc stops typing.")));
+            quick && h("span", { class: "chat-hint" }, "1–4 send a quick line")));
 }

@@ -1,16 +1,16 @@
 // Dialogs drawn over any screen: Settings, How to play, and Reconnecting.
 import { h } from "/framework/index.js";
 import { BOMB_FUSE_MS, TICK_RATE } from "/shared/constants.js";
-import { icon, kbd } from "./common.js";
+import { icon, kbd, puIcon } from "./common.js";
 import { POWERUPS, MODES_INFO } from "../theme.js";
 import { keyLabel } from "../settings.js";
 import { MAX_ATTEMPTS } from "../net.js";
 
 const TOGGLES = [
-    ["fps", "Show FPS meter", "Frame rate, worst frame and dropped frames in the corner"],
-    ["blastPreview", "Blast preview", "Striped tiles where a bomb is about to hit"],
+    ["fps", "Show FPS meter", "Frame rate, worst frame and dropped frames"],
+    ["blastPreview", "Blast preview", "Marks the cells a bomb is about to hit"],
     ["shake", "Screen shake", "The arena shakes when bombs go off"],
-    ["reduceMotion", "Reduce motion", "Stops bobbing, confetti, shake and blast flicker"],
+    ["reduceMotion", "Reduce motion", "Stops bobbing, confetti, shake and arc flicker"],
     ["shapes", "Shape markers", "Shows ● ■ ▲ ◆ on players, not just colours"],
     ["chatSound", "Chat sound", "A soft tick when someone writes"],
     ["music", "Music", "A tune in the menus, and a beat during rounds that gets faster and harder in sudden death"],
@@ -34,14 +34,14 @@ function settingsDialog(state, actions) {
             const codes = settings.keys[action];
             const waiting = state.rebinding === action;
             return h("div", { class: "row" },
-                h("b", { style: "font-weight: 600" }, label),
+                h("b", {}, label),
                 h("div", { class: "keyset" },
                     h("span", { class: "k" }, keyLabel(codes[0])),
                     h("span", { class: "k" }, keyLabel(codes[1])),
                     h("button", { type: "button", class: "chg" + (waiting ? " wait" : ""), onclick: () => actions.rebind(action) },
                         waiting ? "Press a key…" : "Change")));
         });
-        body.push(h("div", { class: "row", style: "box-shadow: none" },
+        body.push(h("div", { class: "row", style: "border: 0" },
             h("span", { class: "help" }, "Enter opens chat · 1–4 quick chat · Esc settings"),
             h("button", { type: "button", class: "chg", onclick: actions.resetKeys }, "Reset keys")));
     } else if (settingsTab === "About") {
@@ -93,7 +93,7 @@ const DEMO = [
     "+FFBFF.",
     "...F..S",
     "..#+#..",
-].map((row) => [...row].map((c) => ({ ".": "fa", "#": "wall", "+": "crate", F: "fire", B: "bombc", S: "safe" })[c]));
+].map((row) => [...row].map((c) => ({ ".": "t fa", "#": "t wall", "+": "t crate", F: "fire", B: "bombc", S: "t fa safe" })[c]));
 
 function helpDialog(state, actions) {
     const keys = state.settings.keys;
@@ -105,14 +105,14 @@ function helpDialog(state, actions) {
             h("div", { class: "help-col" },
                 h("h3", {}, "The round"),
                 h("div", { class: "hstep" }, h("span", { class: "n" }, "1"), h("span", {}, h("b", {}, "Start in a corner. "), "Each corner has room to drop a first bomb and step aside.")),
-                h("div", { class: "hstep" }, h("span", { class: "n" }, "2"), h("span", {}, h("b", {}, "Break crates. "), "Grey walls never break. Crates sometimes drop a power-up.")),
-                h("div", { class: "hstep" }, h("span", { class: "n" }, "3"), h("span", {}, h("b", {}, "Get hit, lose a life. "), "You flash and get a short shield. After 3 you become a ghost: touch a player to come back.")),
+                h("div", { class: "hstep" }, h("span", { class: "n" }, "2"), h("span", {}, h("b", {}, "Break coils. "), "Porcelain walls never break. Copper coils do, and some drop a power-up.")),
+                h("div", { class: "hstep" }, h("span", { class: "n" }, "3"), h("span", {}, h("b", {}, "Get hit, lose a fuse. "), "You blink and are safe for 2 seconds. After 3 you become a ghost: touch a player to come back.")),
                 h("div", { class: "hstep" }, h("span", { class: "n" }, "4"), h("span", {}, h("b", {}, "Last one standing wins.")))),
             h("div", { class: "help-col" },
                 h("h3", {}, "Reading a blast"),
                 h("div", { class: "blast-demo", "aria-hidden": "true" }, DEMO.flat().map((k) => h("div", { class: k }))),
-                h("p", {}, `Bombs go off after ${BOMB_FUSE_MS / 1000}s. Flames run in a cross, as far as the bomb's range. Walls block them. A crate stops them and breaks. Striped tiles show where a bomb is about to hit. `,
-                    h("span", { style: "color: var(--accent)" }, "Green"), " marks a safe cell.")),
+                h("p", {}, `Bombs go off after ${BOMB_FUSE_MS / 1000}s. The arc runs in a cross, as far as the bomb's range. Walls block it. A coil stops it and breaks. Yellow marks show where a bomb is about to hit. `,
+                    h("span", { style: "color: var(--lime)" }, "Green"), " marks a safe cell.")),
             h("div", { class: "help-col" },
                 h("h3", {}, "Keys"),
                 h("div", { class: "keys-list" },
@@ -127,11 +127,11 @@ function helpDialog(state, actions) {
         h("div", { class: "help-col" },
             h("h3", {}, "Power-ups"),
             h("div", { class: "pu-list" }, Object.entries(POWERUPS).map(([k, p]) => h("div", { class: "pu-card" },
-                h("span", { class: "pu-icon", style: `color: ${p.color}` }, icon(k)),
+                puIcon(k),
                 h("span", {}, h("b", {}, p.label), p.text))))),
         h("div", { class: "help-col" },
             h("h3", {}, "Modes"),
-            h("p", {}, Object.values(MODES_INFO).map((m, i) => [i > 0 ? " · " : "", h("b", { style: "color: var(--text)" }, m.label), ": ", m.text]))),
+            h("p", {}, Object.values(MODES_INFO).map((m, i) => [i > 0 ? " · " : "", h("b", {}, m.label), ": ", m.text]))),
         h("footer", { class: "dialog-foot" },
             h("button", { type: "button", class: "btn sm", onclick: actions.closeModal }, "Got it")));
 }

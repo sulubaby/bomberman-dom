@@ -180,7 +180,7 @@ test("bonus co-op: one player can start a solo game against the bot; the bot win
     await a.next((m) => m.type === MSG.LOBBY && m.mode === "coop" && m.phase === "filling");
     const start = await a.next((m) => m.type === MSG.GAME_START);
     assert.equal(start.mode, "coop");
-    assert.deepEqual(start.players.map((p) => [p.nickname, p.team, p.slot]), [["a", 0, 0], ["Bot", 1, 3]]);
+    assert.deepEqual(start.players.map((p) => [p.nickname, p.team, p.slot]), [["a", 0, 0], ["Breaker", 1, 3]]);
     assert.ok(start.players[1].bot);
     const state = await a.next((m) => m.type === MSG.STATE);
     assert.equal(state.players.length, 2, "the bot is in the snapshots");

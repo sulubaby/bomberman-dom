@@ -65,8 +65,13 @@ onFrame((dt, now) => {
 });
 
 // ---------- helpers ----------
+// m.tag: a message with the same tag as the last one replaces it (e.g. someone clicking through modes)
 function addMessage(m) {
-    store.setState((s) => ({ messages: [...s.messages, m].slice(-60) }));
+    store.setState((s) => {
+        const prev = s.messages[s.messages.length - 1];
+        const base = m.tag && prev && prev.tag === m.tag ? s.messages.slice(0, -1) : s.messages;
+        return { messages: [...base, m].slice(-60) };
+    });
 }
 
 function lookByName(s, nickname) {
@@ -75,7 +80,7 @@ function lookByName(s, nickname) {
         if (p) return p.look;
     }
     const r = makeRoster(s.lobby.players.slice(0, MAX_PLAYERS), s.lobby.mode).find((x) => x.nickname === nickname);
-    return r ? lookOf(r) : { color: "#A0A9C2" };
+    return r ? lookOf(r) : { color: "#9DBDB0" };
 }
 
 const nameOf = (s, id) => {
@@ -178,7 +183,7 @@ function onLobby(msg) {
             addMessage({ kind: "sys", text: msg.players.length >= (msg.mode === "coop" ? 3 : 4) ? "Room full · get ready" : "Match locked · get ready" });
         }
         if (s.lobby.mode !== msg.mode && s.lobby.players.length) {
-            addMessage({ kind: "sys", text: `Mode: ${({ ffa: "Free for all", teams: "Teams 2v2", coop: "Co-op vs Bot" })[msg.mode]}` });
+            addMessage({ kind: "sys", tag: "mode", text: `Mode: ${({ ffa: "Free for all", teams: "Teams 2v2", coop: "Co-op vs Bot" })[msg.mode]}` });
         }
     }
     const changes = { lobby: { players: msg.players, phase: msg.phase, mode: msg.mode } };
@@ -309,7 +314,7 @@ function handleEvents(events) {
     const pos = (id) => drawnPosition(id);
     const colorOf = (id) => {
         const p = s.game.players.find((x) => x.id === id);
-        return p ? p.look.color : "#EEF1F8";
+        return p ? p.look.color : "#F7EED8";
     };
     let booms = 0;
     let slams = 0;
@@ -378,7 +383,7 @@ function handleEvents(events) {
                 break;
             case "warn":
                 setSuddenAt(performance.now() + ev.inMs);
-                toast(`Sudden death in ${Math.round(ev.inMs / 1000)}s · the walls will close in`, "#FF4D6D");
+                toast(`Sudden death in ${Math.round(ev.inMs / 1000)}s · the walls will close in`, "#F0503C");
                 addMessage({ kind: "feed", icon: "clock", text: `Sudden death in ${Math.round(ev.inMs / 1000)} seconds` });
                 play("alarm");
                 setMusic(1);
@@ -468,7 +473,7 @@ function onError(msg) {
             if (store.getState().error === msg.message) store.setState({ error: "" });
         }, 5000);
     } else {
-        addMessage({ kind: "sys", text: msg.message });
+        addMessage({ kind: "sys", tag: "err:" + msg.message, text: msg.message }); // repeats collapse into one
     }
     if (autoRejoin) {
         // couldn't get back in (name taken by now, room full...): back to the start
@@ -599,9 +604,9 @@ applySettings(store.getState().settings);
 // ---------- arena size: fit the window ----------
 function fitArena() {
     const wide = window.innerWidth > 1100;
-    const w = wide ? window.innerWidth - 64 - 250 - 280 - 48 : window.innerWidth - 32;
-    const hgt = wide ? window.innerHeight - 48 - 52 - 18 - 12 - 24 - 20 : window.innerHeight * 0.8;
-    const k = Math.max(0.42, Math.min(1.3, w / 744, hgt / 648));
+    const w = wide ? window.innerWidth - 48 - 264 - 300 - 44 : window.innerWidth - 32;
+    const hgt = wide ? window.innerHeight - 32 - 56 - 14 - 14 - 32 - 10 : window.innerHeight * 0.8;
+    const k = Math.max(0.42, Math.min(1.6, w / 744, hgt / 648));
     document.documentElement.style.setProperty("--k", k.toFixed(3));
 }
 window.addEventListener("resize", fitArena);
@@ -623,6 +628,7 @@ function afterRender(state) {
     countRender();
     const root = document.getElementById("app");
     document.body.classList.toggle("on-game", state.screen === "game");
+    document.body.dataset.screen = state.screen; // picks the background scene
     findElements(root);
     fx.findFxElements(root);
     findRunners(root);
@@ -662,7 +668,7 @@ function afterRender(state) {
 
     const count = root.querySelector(".counter b");
     if (count && count.dataset.count !== last.count) {
-        if (last.count !== null) count.animate([{ transform: "scale(1.35)", color: "#3EE6A8" }, { transform: "scale(1)" }], { duration: 400, easing: "cubic-bezier(.2,1.6,.4,1)" });
+        if (last.count !== null) count.animate([{ transform: "scale(1.35)", color: "#FFF1A8" }, { transform: "scale(1)" }], { duration: 400, easing: "cubic-bezier(.2,1.6,.4,1)" });
         last.count = count.dataset.count;
     }
 

@@ -36,6 +36,6 @@ export function startPerfMeter(el) {
         }
         fps.textContent = `${s.fps} FPS`;
         fps.className = s.fps >= 55 ? "ok" : s.fps >= 45 ? "meh" : "bad";
-        detail.textContent = `worst ${s.worstMs} ms · ${s.dropped} drops · ${s.renders} renders/s`;
+        detail.textContent = `worst ${s.worstMs} ms · ${s.dropped} drops`;
     });
 }

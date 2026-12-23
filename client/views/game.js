@@ -6,18 +6,16 @@
 import { h } from "/framework/index.js";
 import { WALL, BLOCK, SPAWNS } from "/shared/map.js";
 import { BASE_SPEED, SPEED_STEP } from "/shared/constants.js";
-import { brand, topActions, icon, pod, face, kbd } from "./common.js";
+import { topActions, icon, pod, face, kbd, puIcon } from "./common.js";
 import { chatView } from "./chat.js";
 import { FX_SLOTS } from "../fx.js";
 import { POWERUPS, TEAMS, MODES_INFO } from "../theme.js";
 
 // 2D translate on purpose: translate3d would give every static bomb/flame/power-up its own compositor layer
 const at = (x, y) => `translate(${x * 100}%, ${y * 100}%)`;
-// column of each power-up in client/assets/fx/powerups.png
-const PU_INDEX = Object.fromEntries(Object.keys(POWERUPS).map((k, i) => [k, i]));
 export const ord = (n) => n + ({ 1: "st", 2: "nd", 3: "rd" }[n] || "th");
 
-// which flame piece to draw in a cell, from its burning neighbours
+// which piece of the electric arc to draw in a cell, from its burning neighbours
 function flameShapes(flames) {
     const set = new Set(flames.map((f) => `${f.x},${f.y}`));
     return flames.map((f) => {
@@ -44,15 +42,15 @@ function boardView(state) {
         const c = map.cells[i];
         let k = (x + y) % 2 ? "fb" : "fa";
         if (c === WALL) k = x === 0 || y === 0 || x === map.cols - 1 || y === map.rows - 1 ? "rim" : "wall";
-        else if (c === BLOCK) k = "crate";
+        else if (c === BLOCK) k = (x * 5 + y * 3) % 4 < 2 ? "crate" : "crate alt"; // two kinds of coil
         else {
-            // floor: shaded under a block above it (a cast shadow), and a few tufts of grass
+            // floor: shaded under a block above it (a cast shadow), and a few cells with a copper track
             if (y > 0 && map.cells[i - map.cols] !== ".") k += " shade";
             if ((x * 7 + y * 13) % 11 === 0) k += " tuft";
         }
         cells.push(h("div", { class: "t " + k }));
     }
-    const lookOf = (id) => (game.players.find((p) => p.id === id) || {}).look || { color: "#EEF1F8" };
+    const lookOf = (id) => (game.players.find((p) => p.id === id) || {}).look || { color: "#F7EED8" };
 
     return h("div", { class: "board" },
         cells,
@@ -61,8 +59,7 @@ function boardView(state) {
         h("div", { class: "layer" },
             game.closing.map((c) => h("div", { key: `${c.x},${c.y}`, class: "ent dz closing", style: `transform: ${at(c.x, c.y)}` }))),
         h("div", { class: "layer" },
-            game.powerups.map((u) => h("div", { key: `${u.x},${u.y}`, class: "ent pu", style: `transform: ${at(u.x, u.y)}`, title: POWERUPS[u.type].label },
-                h("i", { class: "pui", style: `--i: ${PU_INDEX[u.type] || 0}` })))),
+            game.powerups.map((u) => h("div", { key: `${u.x},${u.y}`, class: "ent pu", style: `transform: ${at(u.x, u.y)}`, title: POWERUPS[u.type].label }, puIcon(u.type)))),
         h("div", { class: "layer" + (game.flames.length ? " lit" : "") },
             flameShapes(game.flames).map((f) => h("div", { class: "ent fl " + f.cls, style: `transform: ${at(f.x, f.y)}` }, h("i")))),
         h("div", { class: "layer" },
@@ -80,7 +77,7 @@ function boardView(state) {
                 return pod(p.look, {
                     cls: "ent" + (mine ? " me" : ""),
                     attrs: { key: p.id, "data-id": String(p.id), style: `--c: ${p.look.color}; transform: ${at(SPAWNS[p.slot].x, SPAWNS[p.slot].y)}` },
-                    tag: h("span", { class: "nt" }, mine ? "you" : p.nickname),
+                    tag: h("span", { class: "nt" }, h("i", { class: `shp ${p.look.shape}` }), h("span", {}, mine ? "you" : p.nickname)),
                 });
             })),
         h("div", { class: "layer" },
@@ -93,7 +90,7 @@ function playerCard(p, stats, state) {
     const out = !s.alive && !s.ghost;
     const lifeText = out ? "Out" : s.ghost ? "Ghost" : `${s.lives} ${s.lives === 1 ? "life left" : "lives"}`;
     const hearts = [];
-    for (let i = 1; i <= Math.max(3, s.lives); i++) hearts.push(icon("heart", i <= s.lives ? "on" : ""));
+    for (let i = 1; i <= Math.max(3, s.lives); i++) hearts.push(h("i", { class: "life" + (i <= s.lives ? " on" : "") }));
     const teamName = p.team === 0 || p.team === 1 ? (state.game.mode === "coop" ? null : TEAMS[p.team].name.replace("Team ", "")) : null;
     const extras = ["bombPass", "blockPass", "detonator", "bombPush"].filter((k) => s[k]);
     return h("div", {
@@ -104,18 +101,18 @@ function playerCard(p, stats, state) {
     h("div", { class: "card-top" },
         h("div", { class: "avatar" }, face(p.look)),
         h("div", { class: "card-id" },
-            h("b", {}, p.nickname, mine && h("span", { class: "tag" }, "YOU"), p.bot && h("span", { class: "tag" }, "BOT")),
+            h("b", {}, h("span", { class: "nick" }, p.nickname), mine && h("span", { class: "tag" }, "YOU"), p.bot && h("span", { class: "tag" }, "BOT")),
             h("small", {}, h("span", { class: `shp ${p.look.shape}`, style: "background: var(--c)" }), `P${p.slot + 1}`,
-                h("span", {}, "· " + (teamName ? teamName + " · " : "") + lifeText)))),
+                h("span", {}, "· " + (teamName && s.alive && !s.ghost ? teamName : lifeText))))),
     h("div", { class: "card-bottom" },
-        h("div", { class: "hearts", "aria-label": lifeText }, hearts),
+        h("div", { class: "hearts" + (hearts.length > 3 ? " many" : ""), role: "img", "aria-label": lifeText }, hearts),
         h("div", { class: "stats" },
             h("span", { class: "b", title: "Bombs at once" }, icon("bombs"), String(s.bombs)),
             h("span", { class: "f", title: "Flame range" }, icon("flames"), String(s.range)),
             h("span", { class: "s", title: "Speed level" }, icon("speed"), String(Math.round((s.speed - BASE_SPEED) / SPEED_STEP) + 1)))),
     extras.length > 0 && h("div", { class: "extras" },
-        extras.map((k) => h("span", { title: POWERUPS[k].label, style: `color: ${POWERUPS[k].color}` }, icon(k)))),
-    s.ghost && mine && h("span", { class: "ghost-note" }, "Touch a living player to come back. Flames end you for good."));
+        extras.map((k) => puIcon(k, { title: POWERUPS[k].label }))),
+    s.ghost && mine && h("span", { class: "ghost-note" }, "Touch a living player to come back. An arc ends you for good."));
 }
 
 function overlays(state, actions) {
@@ -139,7 +136,7 @@ function overlays(state, actions) {
             icon("ghost"),
             h("div", { class: "banner-text" },
                 h("b", {}, "You're a ghost"),
-                h("span", {}, "Touch a living player to come back with 1 life. A flame ends you for good."))));
+                h("span", {}, "Touch a living player to come back with 1 life. An arc ends you for good."))));
     }
     if (game.suddenFlash) {
         out.push(h("div", { class: "overlay sd-title" },
@@ -181,9 +178,9 @@ export function gameView(state, actions) {
     return h("div", { class: "screen screen-game" },
         h("header", { class: "topbar game-top" },
             h("div", { class: "brand" },
-                h("div", { class: "brand-mark", style: "width: 34px; height: 34px; font-size: 20px" }, icon("logo")),
-                h("span", { class: "brand-name", style: "font-size: 20px" }, "FUSEBOX"),
-                h("span", { class: "round-info" }, `Round ${game.round} · ${modeLabel} · ${game.players.length} players`),
+                h("div", { class: "brand-mark", "aria-hidden": "true" }),
+                h("span", { class: "brand-name" }, "FUSEBOX"),
+                h("span", { class: "round-info" }, `Round ${game.round} · ${modeLabel}`),
                 spectating && h("span", { class: "badge" }, "SPECTATING")),
             h("div", { class: "timebox" + (game.sudden ? " sudden" : ""), title: "Round time" }, icon("clock"), h("b", { "data-live": "clock" }, "0:00"),
                 game.sudden ? h("span", { class: "sd-tag" }, "SUDDEN DEATH") : h("span", { class: "sd-tag soon", "data-live": "sd" })),
@@ -209,5 +206,5 @@ export function gameView(state, actions) {
                     h("span", {}, kbd("Enter"), " chat"),
                     h("span", {}, kbd("1–4"), " quick chat")),
                 touchControls(actions)),
-            chatView(state, actions, { title: "Chat", sub: "Game keeps running", placeholder: "Press Enter to chat", inline: true, quick: true, cls: "game-chat" })));
+            chatView(state, actions, { title: "Chat", sub: "", placeholder: "Enter to chat", inline: true, quick: true, cls: "game-chat" })));
 }

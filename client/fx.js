@@ -1,4 +1,4 @@
-// Short-lived effects: crate debris, explosion shock rings, "+1 FLAME" pop-ups, sparkles, poofs
+// Short-lived effects: coil debris, explosion shock rings, "+1 ARC" pop-ups, sparkles, poofs
 // and screen shake.
 //
 // The framework draws a fixed pool of empty effect slots on the board (FX_SLOTS of them, always
@@ -47,7 +47,7 @@ function spawn(kind, x, y, keyframes, timing, text = "", shadows = "") {
     const inner = el.firstChild;
     inner.dataset.text = text;
     inner.style.boxShadow = shadows;
-    const anim = el.animate(keyframes, { fill: "forwards", ...timing });
+    const anim = el.animate(keyframes, { fill: "both", ...timing });
     anim.onfinish = () => {
         el.className = "fx-slot";
         anim.cancel(); // a finished animation that still holds its end state would keep the layer alive
@@ -56,7 +56,7 @@ function spawn(kind, x, y, keyframes, timing, text = "", shadows = "") {
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-// a crate breaks: splinters fly out and fall. All splinters are box-shadows of one element, so the
+// a coil breaks: bits of copper wire fly out and fall. All pieces are box-shadows of one element, so the
 // whole burst is a single animation (one compositor layer instead of one per splinter).
 export function debris(x, y) {
     const n = options.motion ? 7 : 4;
@@ -64,7 +64,7 @@ export function debris(x, y) {
     for (let i = 0; i < n; i++) {
         const ang = (i / n) * Math.PI * 2 + rnd(-0.4, 0.4);
         const d = rnd(6, 14);
-        const c = i % 2 ? "#7E4624" : "#B9773F";
+        const c = i % 2 ? "#6F2E1E" : "#E07F42";
         pieces.push(`${(Math.cos(ang) * d).toFixed(1)}px ${(Math.sin(ang) * d - 3).toFixed(1)}px 0 ${i % 3 ? 2 : 3}px ${c}`);
     }
     const r = rnd(-120, 120);
@@ -92,20 +92,20 @@ export function blast(x, y, big = false) {
     // a dark smoke puff that rises after the flash
     spawn("smoke", x, y, [
         { transform: "translateY(0) scale(.5)", opacity: 0 },
-        { transform: "translateY(-10%) scale(1.2)", opacity: 0.55, offset: 0.3 },
-        { transform: "translateY(-45%) scale(1.8)", opacity: 0 },
-    ], { duration: 900, delay: 120, easing: "ease-out" });
+        { transform: "translateY(-10%) scale(1)", opacity: 0.3, offset: 0.3 },
+        { transform: "translateY(-45%) scale(1.4)", opacity: 0 },
+    ], { duration: 800, delay: 380, easing: "ease-out" });
     embers(x, y, big ? 7 : 5);
 }
 
-// hot embers thrown out of an explosion: like debris, one element with an ember per box-shadow
+// electric sparks thrown out of an explosion: like debris, one element with an ember per box-shadow
 export function embers(x, y, n = 5) {
     if (!options.motion) return;
     const pieces = [];
     for (let i = 0; i < n; i++) {
         const ang = rnd(0, Math.PI * 2);
         const d = rnd(16, 34);
-        pieces.push(`${(Math.cos(ang) * d).toFixed(1)}px ${(Math.sin(ang) * d - 8).toFixed(1)}px 2px 1px #FFE08A`);
+        pieces.push(`${(Math.cos(ang) * d).toFixed(1)}px ${(Math.sin(ang) * d - 8).toFixed(1)}px 0 1px #C9FBFF`);
     }
     spawn("embers", x, y, [
         { transform: "scale(.3) rotate(0deg)", opacity: 1 },
@@ -127,11 +127,11 @@ export function slam(x, y) {
     ], { duration: 420, delay: 200, easing: "ease-out" });
 }
 
-// a comic-book word over an explosion: "BOOM!", bigger words for chains
-const WORDS = ["BOOM!", "POW!", "BLAM!", "KABOOM!"];
+// a comic-book word over an explosion: "ZAP!", bigger words for chains
+const WORDS = ["ZAP!", "BZZT!", "CRACK!"];
 export function boomWord(x, y, n = 1) {
     if (!options.motion) return;
-    const text = n >= 3 ? "MEGA BOOM!" : n === 2 ? "KABOOM!" : WORDS[Math.floor(Math.random() * 3)];
+    const text = n >= 3 ? "SHORT CIRCUIT!" : n === 2 ? "KA-ZAP!" : WORDS[Math.floor(Math.random() * 3)];
     const rot = rnd(-14, 14);
     spawn("word", x, y, [
         { transform: `translate(0, -20%) scale(.2) rotate(${rot - 20}deg)`, opacity: 0 },
@@ -141,7 +141,7 @@ export function boomWord(x, y, n = 1) {
     ], { duration: 750, easing: "cubic-bezier(.2,1.4,.4,1)" }, text);
 }
 
-// text floating up from a cell: "+1 FLAME"
+// text floating up from a cell: "+1 ARC"
 export function popup(x, y, text, color) {
     const el = slots.length ? slots[next] : null;
     spawn("pop", x, y, [
@@ -149,7 +149,7 @@ export function popup(x, y, text, color) {
         { transform: "translate(0, -45%) scale(1.1)", opacity: 1, offset: 0.2 },
         { transform: "translate(0, -110%) scale(1)", opacity: 0 },
     ], { duration: 1100, easing: "ease-out" }, text);
-    if (el) el.style.setProperty("--fx", color || "#FFD166");
+    if (el) el.style.setProperty("--fx", color || "#FFC23D");
 }
 
 // a little burst of sparkles (someone picked something up)
@@ -159,7 +159,7 @@ export function sparkle(x, y, color) {
         { transform: "scale(.2) rotate(0deg)", opacity: 1 },
         { transform: "scale(1.4) rotate(90deg)", opacity: 0 },
     ], { duration: 450, easing: "ease-out" });
-    if (el) el.style.setProperty("--fx", color || "#FFD166");
+    if (el) el.style.setProperty("--fx", color || "#FFC23D");
 }
 
 // a player lost a life / was knocked out: a puff in their colour

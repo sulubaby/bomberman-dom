@@ -4,16 +4,16 @@ import { CHAT_MAX } from "/shared/constants.js";
 import { brand, icon, pod, face } from "./common.js";
 import { lookOf, TEAMS, fmtTime } from "../theme.js";
 
-const CONFETTI = ["#FFB547", "#4CC9F0", "#FF5D8F", "#A78BFA", "#3EE6A8", "#FFD166"];
+const CONFETTI = ["#F0503C", "#4AA8FF", "#93D94A", "#FFC93C", "#E07F42", "#F7EED8"];
 
 // the headline for a GAME_OVER message, from my point of view
 export function resultHeadline(result, me) {
     const myRow = me && result.standings.find((r) => r.id === me.id);
     if (result.mode === "coop") {
-        if (!result.team) return { eyebrow: "Nobody survived", title: "Draw", line: "The bot went down with you." };
+        if (!result.team) return { eyebrow: "Nobody survived", title: "Draw", line: "Breaker went down with you." };
         return result.team.team === 0
-            ? { eyebrow: "The bot is beaten", title: "You all win!", line: `${result.team.players.join(" & ")} took the bot down`, win: Boolean(myRow) }
-            : { eyebrow: "Co-op", title: "The bot wins", line: "Regroup and try again." };
+            ? { eyebrow: "Breaker is off", title: "You all win!", line: `${result.team.players.join(" & ")} took Breaker down`, win: Boolean(myRow) }
+            : { eyebrow: "Co-op", title: "Breaker wins", line: "Regroup and try again." };
     }
     if (result.team) {
         const team = TEAMS[result.team.team];
@@ -31,12 +31,14 @@ export function resultHeadline(result, me) {
     };
 }
 
+const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 function note(r, result) {
     const bits = [];
     if (r.place === 1 && (r.alive || result.mode !== "ffa")) bits.push(r.alive ? `${r.lives} ${r.lives === 1 ? "life" : "lives"} left` : "Winner");
     else if (r.outAt !== null) bits.push(`Out at ${fmtTime(r.outAt)}`);
     else bits.push("Left");
-    bits.push(`${r.bombs} bombs`, `${r.crates} crates`);
+    bits.push(count(r.bombs, "bomb"), count(r.crates, "coil"));
     return bits.join(" · ");
 }
 
@@ -49,7 +51,7 @@ function podium3(result, winnerShown) {
             if (!r) return h("div", { class: "step empty" });
             const look = lookOf(r);
             const first = i === 1;
-            const mood = first && winnerShown ? "cheer" : winnerShown ? "sad" : "";
+            const mood = r.place === 1 && winnerShown ? "cheer" : "ko";
             return h("div", { class: `step p${r.place} ${first ? "first" : ""}`, style: `--c: ${look.color}` },
                 h("div", { class: "step-fig" },
                     first && winnerShown && h("div", { class: "crown" }),
@@ -82,15 +84,15 @@ export function resultsView(state, actions) {
         confetti,
         h("header", { class: "topbar", style: "position: relative" },
             brand(`Round ${state.round} · results`),
-            h("span", { style: "font-size: 14px; color: var(--muted)" }, backIn)),
+            h("span", { class: "pill" }, backIn)),
 
         h("main", { class: "results-main" },
             h("section", { class: "podium" },
-                podium3(result, winnerShown),
                 h("div", { class: "results-title" },
                     h("p", { class: "eyebrow", style: `color: ${head.color || (heroLook ? heroLook.color : "var(--accent)")}` }, head.eyebrow),
                     h("h1", { class: "display" }, head.title),
-                    h("p", {}, head.line))),
+                    h("p", {}, head.line)),
+                podium3(result, winnerShown)),
 
             h("section", { class: "results-side" },
                 h("ol", { class: "standings", "aria-label": "Standings" },
@@ -107,11 +109,11 @@ export function resultsView(state, actions) {
                     })),
                 h("div", { class: "tiles" },
                     h("div", { class: "tile" }, h("span", {}, "Match time"), h("b", {}, fmtTime(result.durationMs))),
-                    h("div", { class: "tile" }, h("span", {}, "Crates cleared"), h("b", {}, String(crates))),
-                    h("div", { class: "tile" }, h("span", {}, "Power-ups taken"), h("b", {}, String(pickups)))),
+                    h("div", { class: "tile" }, h("span", {}, "Coils broken"), h("b", {}, String(crates))),
+                    h("div", { class: "tile" }, h("span", {}, "Power-ups"), h("b", {}, String(pickups)))),
                 h("div", { class: "results-actions" },
                     h("button", { type: "button", class: "btn", onclick: actions.backToLobby },
-                        icon("replay"), "Play again", h("small", {}, `· ${inLobby} of 4 in`)),
+                        icon("replay"), "Play again", h("small", {}, `${inLobby}/4 in`)),
                     h("button", { type: "button", class: "btn ghost", onclick: actions.leave }, "Change name")),
                 h("form", { class: "chat-row", onsubmit: actions.sendChat },
                     h("label", { for: "chat-input", class: "sr-only" }, "Message"),
@@ -120,7 +122,7 @@ export function resultsView(state, actions) {
                         oninput: (e) => actions.setChatDraft(e.target.value),
                     }),
                     h("button", { type: "submit", class: "btn ghost sm" }, "Send")),
-                state.messages.length > 0 && h("p", { class: "help", style: "margin: 0" },
+                state.messages.length > 0 && h("p", { class: "last-line" },
                     (() => {
                         const m = [...state.messages].reverse().find((x) => x.kind === "chat");
                         return m ? `${m.from}: ${m.text}` : "";

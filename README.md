@@ -6,7 +6,7 @@ Prong (a plug), Cell (a battery) or Ding (an alarm bell). Everything is drawn wi
 elements through our own [mini-framework](framework/) (no canvas, no WebGL, no UI library), and
 the game runs on a Node server that talks to the browsers over a WebSocket written from scratch.
 
-[Play it and see how it works](https://claude.ai/artifact/DJhTYyMejRbvZ5xfPyZZ63) in your browser, against robots.
+[Play it and see how it works](https://sulubaby.github.io/bomberman-dom/) in your browser, against robots.
 
 ![A four-player round](screenshots/round.png)
 

@@ -1,5 +1,4 @@
-// Sound: our own effects (made by tools/sound/effects.py) and music from the "Ninja Adventure"
-// pack (CC0, see client/assets/).
+// Sound: our own effects and music, made by tools/sound/effects.py and tools/sound/music.py.
 //
 //   effects  short .wav files, decoded once into AudioBuffers and played through Web Audio
 //            (cheap, overlapping, exact timing). Each name can have variants that alternate.
@@ -42,7 +41,7 @@ const SOUNDS = {
 
 // music: what plays where. "menu" = home + waiting room, levels 0/1 = a round, 2 = sudden death
 const TRACKS = { menu: "menu", 0: "match", 1: "match", 2: "sudden", results: "results" };
-const MUSIC_VOL = 0.45;
+const MUSIC_VOL = 0.4;
 
 let ctx = null;
 let master = null;

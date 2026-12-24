@@ -198,14 +198,30 @@ showPanel();
 new IntersectionObserver(([e]) => $("panel").classList.toggle("away", e.isIntersecting)).observe(document.querySelector("#cabinet .bar"));
 
 // ---------- the sounds ----------
-let playingSound = null;
-$("sounds").append(...[["boom", "Bomb"], ["bigBoom", "Big bomb"], ["place", "Drop a bomb"], ["crate", "Coil breaks"], ["pickup", "Power-up"], ["hurt", "Hit"], ["out", "Out"], ["revive", "Ghost returns"], ["alarm", "Alarm"], ["siren", "Sudden death"], ["crushed", "Crushed"], ["go", "Go"], ["win", "Win"], ["lose", "Lose"]]
-    .map(([file, name]) => make("button", { class: "chip", onclick: () => {
-        playingSound?.pause();
-        playingSound = new Audio(`game/client/assets/sfx/${file}.wav`);
-        playingSound.volume = 0.7;
-        playingSound.play().catch(() => {});
-    } }, name)));
+let sound = null, soundKey = null;
+function stopSound() {
+    sound?.pause();
+    soundKey?.setAttribute("aria-pressed", "false");
+    sound = soundKey = null;
+}
+function soundButton([path, name]) {
+    const key = make("button", { class: "chip", "aria-pressed": "false", onclick: () => {
+        const again = soundKey === key;
+        stopSound();
+        if (again && path.startsWith("music")) return;
+        sound = new Audio(`game/client/assets/${path}`);
+        soundKey = key;
+        sound.volume = path.startsWith("music") ? 0.5 : 0.7;
+        sound.onended = stopSound;
+        key.setAttribute("aria-pressed", "true");
+        sound.play().catch(() => {});
+    } }, name);
+    return key;
+}
+$("songs").append(...[["menu", "Menu"], ["match", "Round"], ["sudden", "Sudden death"], ["results", "Results"]].map(([f, n]) => soundButton([`music/${f}.mp3`, n])));
+$("sounds").append(...[["boom", "Bomb"], ["bigBoom", "Big bomb"], ["place", "Drop a bomb"], ["crate", "Coil breaks"], ["pickup", "Power-up"], ["hurt", "Hit"], ["out", "Out"], ["revive", "Ghost returns"], ["alarm", "Alarm"], ["siren", "Siren"], ["crushed", "Crushed"], ["go", "Go"], ["win", "Win"], ["lose", "Lose"]].map(([f, n]) => soundButton([`sfx/${f}.wav`, n])));
+// the game brings its own music, so the page goes quiet when a round is started
+document.querySelectorAll("[data-scene]").forEach((b) => b.addEventListener("click", stopSound));
 
 startParts();
 startLook();

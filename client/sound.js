@@ -1,4 +1,5 @@
-// Sound: recorded effects and music from the "Ninja Adventure" pack (CC0, see client/assets/).
+// Sound: our own effects (made by tools/sound/effects.py) and music from the "Ninja Adventure"
+// pack (CC0, see client/assets/).
 //
 //   effects  short .wav files, decoded once into AudioBuffers and played through Web Audio
 //            (cheap, overlapping, exact timing). Each name can have variants that alternate.
@@ -9,20 +10,20 @@
 // Browsers only allow audio after the player has pressed a key or clicked: the AudioContext is
 // resumed and the current track started on the first gesture. Nothing here runs per frame.
 
-const SFX_DIR = "/client/assets/sfx/"; // .wav, straight from the pack
+const SFX_DIR = "/client/assets/sfx/";
 const MUSIC_DIR = "/client/assets/music/";
 
 // name -> [file, volume] (several entries = variants, played in turn)
 const SOUNDS = {
     place: [["place", 0.7]],
     placeOther: [["place", 0.3]],
-    boom: [["boom", 0.8], ["boom2", 0.8]],
-    bigBoom: [["bigBoom", 0.9], ["bigBoom2", 0.9]],
-    slam: [["slam", 0.6]],
-    crushed: [["crushed", 0.9]],
-    alarm: [["alarm", 0.7]],
+    boom: [["boom", 0.8], ["boom2", 0.8], ["boom3", 0.8]],
+    bigBoom: [["bigBoom", 0.95], ["bigBoom2", 0.95]],
+    slam: [["slam", 0.5]],
+    crushed: [["crushed", 0.8]],
+    alarm: [["alarm", 0.6]],
     siren: [["siren", 0.8]],
-    crate: [["crate", 0.35]],
+    crate: [["crate", 0.4], ["crate2", 0.4]],
     pickup: [["pickup", 0.7]],
     pickupOther: [["pickupOther", 0.3]],
     hurt: [["hurt", 0.9]],
@@ -30,7 +31,7 @@ const SOUNDS = {
     out: [["out", 0.8]],
     revive: [["revive", 0.6]],
     tick: [["tick", 0.6]],
-    go: [["go", 0.8]],
+    go: [["go", 0.75]],
     win: [["win", 0.8]],
     lose: [["lose", 0.7]],
     chat: [["chat", 0.4]],

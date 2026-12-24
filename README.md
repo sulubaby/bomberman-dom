@@ -91,7 +91,15 @@ All the pictures and the pixel font are our own. They are drawn by the Python sc
 python tools/art/characters.py     # the same for tiles, effects, icons, font and scenes
 ```
 
-The sound effects and music come from the CC0 "Ninja Adventure" pack
+The sound effects are our own too. [tools/sound/effects.py](tools/sound/effects.py) builds each one
+from noise and sine waves, with no recordings: electric arcs, blown fuses, relays and a bell
+(needs numpy and scipy; you only need it to change the sounds).
+
+```bash
+python tools/sound/effects.py              # all of them, or name some: boom alarm
+```
+
+The music comes from the CC0 "Ninja Adventure" pack
 ([license](client/assets/LICENSE-ninja-adventure.txt)).
 
 ## Tests

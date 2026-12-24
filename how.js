@@ -7,15 +7,25 @@ import { createGame } from "./game/server/game.js";
 import { generateMap, seededRandom } from "./game/server/map.js";
 import { createPredictor } from "./game/client/predict.js";
 import { h, createStore, createApp } from "./game/framework/index.js";
-import { $, make, Board, setSprite, keysOn, holdButton, whileVisible, onStats, calm } from "./lib.js";
+import { $, make, Board, setSprite, keysOn, holdButton, whileVisible, onStats, calm, button, check, slider, codeLink, light } from "./lib.js";
+import { tripDemo, chatDemo, startWiring } from "./wires.js";
 
 const sec = (ms) => ms / 1000;
 const TOPICS = [
+    { id: "trip", title: "Follow one key press", files: ["client/input.js", "client/net.js", "server/game.js"], demo: tripDemo,
+        text: ["You press the right arrow. In less time than a blink the key travels to the server and comes back to every screen in the room.",
+            "Step through the nine stops. At each one you can read the code that does the work."],
+        say: "The browser sends keys, the server decides, and every browser draws the answer." },
     { id: "messages", title: "Messages over a WebSocket", files: ["server/websocket.js", "shared/protocol.js", "client/net.js"], demo: messagesDemo,
         text: ["A normal web page asks and the server answers. A WebSocket stays open, so both sides can talk whenever they want. That is what a live game needs.",
             "Every message is a line of JSON with a type. The game and the chat use the same connection.",
             `The browser says little: the direction you hold, "bomb", "chat". The server says a lot: the state of the world, ${C.TICK_RATE} times a second.`],
         say: "One open connection carries small JSON messages both ways, for the game and for the chat." },
+    { id: "chat", title: "Two players and one chat", files: ["server/lobby.js", "client/views/chat.js"], demo: chatDemo,
+        text: ["Both phones are connected to the same real lobby. Write on one side and watch the line go up to the server and come back down to both.",
+            `The server trims every line to ${C.CHAT_MAX} characters and allows ${C.CHAT_BURST} lines in ${sec(C.CHAT_WINDOW_MS)} seconds. Try to send faster than that.`,
+            "Try some HTML too, like <b>hi</b>. It stays plain text, because the page never treats a message as code."],
+        say: "You only see your own line once the server has sent it back, so everyone reads the same chat in the same order." },
     { id: "lobby", title: "The lobby and its two timers", files: ["server/lobby.js"], demo: lobbyDemo,
         text: [`With ${C.MIN_PLAYERS} players in the room, a ${sec(C.LOBBY_WAIT_MS)} second wait begins so that others can join. Then a ${sec(C.READY_COUNTDOWN_MS)} second countdown starts the round.`,
             `When player ${C.MAX_PLAYERS} arrives, the rest of the wait is skipped.`,
@@ -44,6 +54,7 @@ const TOPICS = [
 ];
 
 export function startHow(game) {
+    startWiring($("wiring"));
     for (const t of TOPICS) {
         const demo = make("div", { class: "demo" });
         $("topics").append(make("article", { class: "topic", id: t.id },
@@ -51,25 +62,10 @@ export function startHow(game) {
                 make("h3", {}, t.title),
                 t.text.map((p) => make("p", {}, p)),
                 make("p", { class: "say" }, make("b", {}, "In short: "), t.say),
-                make("p", { class: "file" }, t.files.length > 1 ? "Files: " : "File: ", t.files.map((f, i) => [i ? ", " : "", make("code", {}, f)]).flat())),
+                make("p", { class: "file" }, t.files.length > 1 ? "Files: " : "File: ", t.files.map((f, i) => [i ? ", " : "", codeLink(f)]).flat())),
             demo));
         t.demo(demo, game);
     }
-}
-
-const button = (text, onclick, cls = "") => make("button", { class: "btn dark sm " + cls, onclick }, text);
-const check = (text, on, onchange) => {
-    const input = make("input", { type: "checkbox", checked: on });
-    input.addEventListener("change", () => onchange(input.checked));
-    return make("label", { class: "check" }, input, make("span", {}, text));
-};
-function slider(label, { min, max, step, value, show, oninput, id }) {
-    const out = make("output", { for: id }, show(value));
-    const input = make("input", { type: "range", id, min, max, step, value });
-    input.addEventListener("input", () => { out.textContent = show(+input.value); oninput(+input.value); });
-    const el = make("div", { class: "slider" }, make("label", { for: id }, label), out, input);
-    el.set = (v) => { input.value = v; out.textContent = show(v); };
-    return el;
 }
 
 // ---------- 1. the live log ----------
@@ -165,7 +161,7 @@ function lobbyDemo(box) {
         text.textContent = phase === "waiting" ? (n ? "One player. The lobby needs one more." : "The room is empty.")
             : phase === "filling" ? `${n} in the room. There is time for others to join.`
             : phase === "countdown" ? (n >= full ? "The room is full, so the wait is skipped." : "The wait is over. Get ready.") : "The lobby has started a round.";
-        if (phase === "playing") lobby.stop();
+        if (phase === "playing") { lobby.stop(); light("lobby"); }
         paint();
     }
     function paint() {
@@ -312,6 +308,7 @@ function frameDemo(box) {
         const b = bars[at = (at + 1) % BARS];
         b.style.transform = `scaleY(${Math.min(1, dt / 50)})`;
         b.className = dt > BUDGET * 1.5 ? "bad" : "";
+        if (work >= 25 && dt > BUDGET * 1.5) light("frames");
     });
     onStats((s) => { if (performance.now() - on < 1500) read.textContent = `${s.fps} frames a second. Slowest frame ${s.worstMs} ms. ${s.dropped} dropped in the last second.`; });
 }
@@ -378,6 +375,7 @@ function spiralDemo(box) {
     const time = (n) => { const s = sec(C.SUDDEN_DEATH_MS + n * C.CLOSE_CELL_MS); return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`; };
     function show(n) {
         closed = n;
+        if (n === open.length) light("sudden");
         board.cells.forEach((_, i) => { if (board.cells[i] !== map.cells[i]) board.setCell(i, map.cells[i]); });
         for (const c of open.slice(0, n)) board.setCell(c.y * map.cols + c.x, "#");
         board.fill("marks", open.slice(n, n + 3), () => make("b", { class: "closing" }));

@@ -2,9 +2,13 @@
 import { ART, MUSIC, PALETTE, SCRIPTS } from "./data.js";
 import { PLAYER_LOOKS } from "./game/client/theme.js";
 import { BOT_THINK_MS } from "./game/server/bot.js";
-import { $, make, sprite, setSprite, holdButton, keysOn } from "./lib.js";
+import { $, make, sprite, setSprite, holdButton, keysOn, LAMPS, lampsLit, onLamp, calm } from "./lib.js";
 import { startParts } from "./parts.js";
 import { startHow } from "./how.js";
+import { startLook } from "./look.js";
+import { startBench } from "./bench.js";
+import { startCode } from "./code.js";
+import { startWire } from "./wire.js";
 import { startQuiz } from "./quiz.js";
 
 // ---------- the game ----------
@@ -157,6 +161,58 @@ $("scripts").append(...SCRIPTS.map(([file, what]) => make("div", {}, make("dt", 
 const SCENES = [["home", "The home screen"], ["game", "Behind a round"], ["results", "The results"], ["stage", "The waiting room stage"]];
 $("scenes").append(...SCENES.filter(([k]) => ART[k]).map(([k, text]) => make("figure", {}, make("img", { src: ART[k].src, alt: text, loading: "lazy", width: ART[k].w, height: ART[k].h }), make("figcaption", {}, `${text}, ${ART[k].w} x ${ART[k].h} pixels`))));
 
+// ---------- the fuse panel ----------
+const SURGE_AT = 5; // lamps needed for the power surge round
+const panel = $("panel-list");
+function showPanel() {
+    const n = lampsLit.size;
+    $("lamps").replaceChildren(...LAMPS.map(([id]) => make("i", { class: lampsLit.has(id) ? "on" : "" })));
+    $("lamp-count").textContent = `${n} of ${LAMPS.length} lamps`;
+    const open = n >= SURGE_AT;
+    $("surge").disabled = !open;
+    $("surge").textContent = open ? "Power surge" : `Power surge (light ${SURGE_AT} lamps)`;
+    panel.replaceChildren(make("p", {}, n === LAMPS.length ? "Every lamp is lit. The whole cabinet thanks you." : `Each lamp is something to try on this page. ${open ? "The power surge round is open: every broken coil leaves a power-up." : `${SURGE_AT} lamps open a special round, the power surge.`}`),
+        make("ul", {}, LAMPS.map(([id, text, at]) => make("li", { class: lampsLit.has(id) ? "on" : "" }, make("i"), make("a", { href: "#" + at, onclick: () => togglePanel(false) }, text)))));
+}
+function togglePanel(on) {
+    panel.hidden = !on;
+    $("panel-tab").setAttribute("aria-expanded", String(on));
+}
+$("panel-tab").onclick = () => togglePanel(panel.hidden);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { togglePanel(false); $("panel-tab").focus(); } });
+document.addEventListener("click", (e) => { if (!$("panel").contains(e.target)) togglePanel(false); });
+let noteTimer = null;
+onLamp.add((id) => {
+    showPanel();
+    document.querySelector(".lamp-note")?.remove();
+    const n = lampsLit.size;
+    const note = make("p", { class: "lamp-note", role: "status" }, make("i"), n === LAMPS.length ? "All the lamps are lit!" : n === SURGE_AT ? "Five lamps! The power surge round is open, up at the top." : `Lamp lit: ${LAMPS.find((l) => l[0] === id)[1].toLowerCase()}`);
+    $("panel").prepend(note);
+    if (!calm) $("lamps").children[LAMPS.findIndex((l) => l[0] === id)].animate([{ transform: "scale(3)" }, { transform: "scale(1)" }], { duration: 600, easing: "ease-out" });
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => note.remove(), 4200);
+});
+showPanel();
+
+// out of the way while the buttons of the game are on screen
+new IntersectionObserver(([e]) => $("panel").classList.toggle("away", e.isIntersecting)).observe(document.querySelector("#cabinet .bar"));
+
+// ---------- the sounds ----------
+let playingSound = null;
+$("sounds").append(...[["boom", "Bomb"], ["bigBoom", "Big bomb"], ["place", "Drop a bomb"], ["crate", "Coil breaks"], ["pickup", "Power-up"], ["hurt", "Hit"], ["out", "Out"], ["revive", "Ghost returns"], ["alarm", "Alarm"], ["siren", "Sudden death"], ["crushed", "Crushed"], ["go", "Go"], ["win", "Win"], ["lose", "Lose"]]
+    .map(([file, name]) => make("button", { class: "chip", onclick: () => {
+        playingSound?.pause();
+        playingSound = new Audio(`game/client/assets/sfx/${file}.wav`);
+        playingSound.volume = 0.7;
+        playingSound.play().catch(() => {});
+    } }, name)));
+
 startParts();
+startLook();
+startBench();
 startHow(game);
 startQuiz();
+startCode();
+startWire();
+// the sections above were filled in just now, so a link to one of them has to be followed again
+if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });

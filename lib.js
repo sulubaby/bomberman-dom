@@ -52,7 +52,7 @@ export function whileVisible(el, fn, onShow) {
 // ---------- the board ----------
 const ARC = { c: 0, h: 1, v: 2, l: 3, r: 4, d: 5, u: 6 };
 export class Board {
-    constructor(host, map, { max = 48 } = {}) {
+    constructor(host, map, { max = 48, sheets = ["marks", "powerups", "bombs", "flames", "players"] } = {}) {
         this.host = host;
         this.el = make("div", { class: "board" });
         this.el.style.setProperty("--cols", map.cols);
@@ -62,7 +62,7 @@ export class Board {
         this.players = new Map();
         const ground = make("div", { class: "ground" });
         this.el.append(ground);
-        for (const name of ["marks", "powerups", "bombs", "flames", "players"]) this.el.append(this.layers[name] = make("div", { class: "layer" }));
+        for (const name of sheets) this.el.append(this.layers[name] = make("div", { class: "layer" }));
         this.setMap(map, ground);
         const fit = () => this.el.style.setProperty("--s", Math.min(max, Math.floor(host.clientWidth / map.cols)) + "px");
         this.watch = new ResizeObserver(fit);
@@ -99,6 +99,12 @@ export class Board {
                 return make("b", { class: "arc", style: `--p:${ARC[kind]}` });
             });
         }
+    }
+    // the tile under a mouse or finger
+    tileAt(e) {
+        const r = this.el.getBoundingClientRect();
+        const x = Math.floor(((e.clientX - r.left) / r.width) * this.map.cols), y = Math.floor(((e.clientY - r.top) / r.height) * this.map.rows);
+        return x >= 0 && y >= 0 && x < this.map.cols && y < this.map.rows ? { x, y } : null;
     }
     player(id, name, cls = "") {
         const el = make("div", { class: "who " + cls }, sprite(name, 1));
@@ -142,4 +148,105 @@ export function holdButton(el, press) {
     // never take the keyboard away from the game
     for (const t of ["mousedown", "touchstart"]) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+// ---------- controls ----------
+export const button = (text, onclick, cls = "") => make("button", { class: "btn dark sm " + cls, onclick }, text);
+export const check = (text, on, onchange) => {
+    const input = make("input", { type: "checkbox", checked: on });
+    input.addEventListener("change", () => onchange(input.checked));
+    return make("label", { class: "check" }, input, make("span", {}, text));
+};
+export function slider(label, { min, max, step, value, show = String, oninput, id }) {
+    const out = make("output", { for: id }, show(value));
+    const input = make("input", { type: "range", id, min, max, step, value });
+    input.addEventListener("input", () => { out.textContent = show(+input.value); oninput(+input.value); });
+    const el = make("div", { class: "slider" }, make("label", { for: id }, label), out, input);
+    el.set = (v) => { input.value = v; out.textContent = show(v); };
+    return el;
+}
+// one of several: a row of chips, calls pick(value)
+export function choice(label, options, value, pick) {
+    const row = make("div", { class: "chips", role: "group", "aria-label": label }, options.map(([v, text]) => make("button", {
+        class: "chip", "aria-pressed": String(v === value),
+        onclick: (e) => { row.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); pick(v); },
+    }, text)));
+    return row;
+}
+// click a tile, or walk a cursor over the tiles with the arrow keys and press Enter or Space
+export function tilePicker(host, getBoard, act, start = { x: 1, y: 1 }) {
+    const at = { ...start };
+    const cursor = make("b", { class: "cursor" });
+    const show = () => { const b = getBoard(); b.el.append(cursor); b.place(cursor, at.x, at.y); };
+    host.addEventListener("click", (e) => {
+        const t = getBoard().tileAt(e);
+        if (!t) return;
+        Object.assign(at, t);
+        show();
+        act(t.x, t.y);
+    });
+    host.addEventListener("keydown", (e) => {
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        const { cols, rows } = getBoard().map;
+        if (step) { at.x = Math.max(1, Math.min(cols - 2, at.x + step[0])); at.y = Math.max(1, Math.min(rows - 2, at.y + step[1])); show(); }
+        else if (e.key === "Enter" || e.key === " ") { if (!e.repeat) act(at.x, at.y); } else return;
+        e.preventDefault();
+    });
+}
+// a link that opens the code section at a file or a function: "server/game.js#explode"
+export const codeLink = (ref, text) => make("a", { class: "codelink", href: "#code", "data-open": ref }, make("code", {}, text || ref.replace("#", " \u203a ")));
+
+let codePromise = null;
+export const loadCode = () => (codePromise ||= fetch("code.json").then((r) => r.json()).catch((e) => { codePromise = null; throw e; }));
+// the lines of one function, cut to a readable length
+export async function snippet(ref, max = 16) {
+    const [path, name] = ref.split("#");
+    const file = (await loadCode()).find((f) => f.p === path);
+    const fn = file.fns.find((f) => f[0] === name);
+    const lines = file.src.split("\n").slice(fn[1] - 1, fn[2]);
+    const pad = Math.min(...lines.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+    const cut = lines.map((l) => l.slice(pad));
+    return cut.length > max ? [...cut.slice(0, max), `// ${cut.length - max} more lines`].join("\n") : cut.join("\n");
+}
+export function codeBox(ref, max) {
+    const pre = make("pre", { class: "code", tabindex: "0", "aria-label": `Code of ${ref}` }, "Loading the code.");
+    snippet(ref, max).then((t) => pre.replaceChildren(...colour(t)), () => { pre.textContent = "The code could not be loaded."; });
+    return pre;
+}
+// a little colour for comments, strings, numbers and keywords
+const TOKENS = /(\/\/.*$)|(\/\*.*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(\d[\d_.]*)\b|\b(const|let|function|return|if|else|for|while|of|in|new|export|import|from|break|continue|switch|case|default|async|await|null|true|false|try|catch|class|typeof)\b/gm;
+export function colour(text) {
+    const out = [];
+    let at = 0;
+    for (const m of text.matchAll(TOKENS)) {
+        if (m.index > at) out.push(text.slice(at, m.index));
+        out.push(make("i", { class: m[1] || m[2] ? "c" : m[3] ? "s" : m[4] ? "n" : "k" }, m[0]));
+        at = m.index + m[0].length;
+    }
+    out.push(text.slice(at));
+    return out;
+}
+
+// ---------- the fuse panel: one lamp for every thing to try ----------
+export const LAMPS = [
+    ["layers", "Pull the board fully apart", "look-layers"],
+    ["pictures", "Open four numbers on the pictures", "look-pictures"],
+    ["chain", "Set off five bombs in one chain", "chain"],
+    ["map", "Walk Fizz to the socket", "map"],
+    ["robot", "Bomb Breaker and see it escape", "robot"],
+    ["chat", "Send a chat line from each side", "chat"],
+    ["lobby", "Get a round started in the lobby", "lobby"],
+    ["frames", "Drop a frame on purpose", "frames"],
+    ["sudden", "Close the whole board", "sudden"],
+    ["quiz", "Finish the quiz", "quiz"],
+];
+const lit = new Set();
+try { for (const id of JSON.parse(localStorage.getItem("fusebox-lamps") || "[]")) lit.add(id); } catch { /* storage is off: lamps last for this visit */ }
+export const lampsLit = lit;
+export const onLamp = new Set();
+export function light(id) {
+    if (lit.has(id)) return;
+    lit.add(id);
+    try { localStorage.setItem("fusebox-lamps", JSON.stringify([...lit])); } catch { /* same */ }
+    onLamp.forEach((fn) => fn(id));
 }

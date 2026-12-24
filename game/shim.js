@@ -12,8 +12,15 @@ import { MSG, encode, decode } from "./shared/protocol.js";
 import { spiralOrder, WALL } from "./shared/map.js";
 import { MUSIC } from "./build-info.js";
 
-const scene = ["coop", "robots", "watch"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "coop";
-const lobby = createLobby({ waitMs: 1500, countdownMs: 3000, resultsMs: 8000 });
+// #teams   2v2 with robots                #sudden  the walls close in after 15 seconds
+// #surge   every coil leaves a power-up
+const SCENES = ["coop", "robots", "watch", "teams", "sudden", "surge"];
+const scene = SCENES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "coop";
+// the server asks for a number twice per coil: "does it leave something?" and then "what?"
+let asked = 0;
+const generous = () => (asked++ % 2 ? Math.random() : 0);
+const lobby = createLobby({ waitMs: 1500, countdownMs: 3000, resultsMs: 8000,
+    gameOptions: scene === "sudden" ? { suddenDeathMs: 15000 } : scene === "surge" ? { random: generous } : {} });
 const tell = (data) => { if (parent !== window) parent.postMessage({ fusebox: true, ...data }, "*"); };
 
 // storage can be refused in a sandboxed frame: the game copes, but keep settings for this visit
@@ -167,7 +174,7 @@ let fillTimer = null;
 function onClientMessage(text) {
     const msg = decode(text);
     if (autopilot) autopilot(msg);
-    if (msg.type === MSG.WELCOME && scene === "coop") client.send(encode(MSG.MODE, { mode: "coop" }));
+    if (msg.type === MSG.WELCOME && (scene === "coop" || scene === "teams")) client.send(encode(MSG.MODE, { mode: scene }));
     if (msg.type === MSG.LOBBY && msg.players.length && !["playing", "results"].includes(msg.phase)) {
         clearTimeout(fillTimer);
         fillTimer = setTimeout(() => fillRoom(msg.mode), 250);

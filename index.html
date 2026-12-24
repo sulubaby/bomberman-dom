@@ -14,7 +14,7 @@
 <header class="top">
   <a class="brand" href="#play" aria-label="Fusebox, back to the game"><i class="mark"></i><b>FUSEBOX</b></a>
   <nav aria-label="Sections">
-    <a href="#play">Play</a><a href="#cast">Cast</a><a href="#parts">Parts</a><a href="#how">How it works</a><a href="#quiz">Quiz</a><a href="#art">Art</a>
+    <a href="#play">Play</a><a href="#cast">Cast</a><a href="#look">Look inside</a><a href="#parts">Parts</a><a href="#bench">Workbench</a><a href="#how">How it works</a><a href="#quiz">Quiz</a><a href="#code">Code</a><a href="#art">Art</a>
   </nav>
 </header>
 <main>
@@ -31,7 +31,10 @@
         <div class="walkers" id="walkers" aria-hidden="true"></div>
         <div class="choices">
           <button class="btn big" data-scene="coop">Play against the bot</button>
-          <button class="btn" data-scene="robots">Play against three robots</button>
+          <button class="btn big" data-scene="robots">Play against three robots</button>
+          <button class="btn dark" data-scene="teams">2v2 teams</button>
+          <button class="btn dark" data-scene="sudden">Quick sudden death</button>
+          <button class="btn dark" data-scene="surge" id="surge">Power surge</button>
           <button class="btn dark" data-scene="watch">Watch robots play</button>
         </div>
       </div>
@@ -72,6 +75,34 @@
   </div>
 </section>
 
+<section id="look" class="band night">
+  <div class="wrap">
+    <h2>Look inside</h2>
+    <div class="piece">
+      <h3>The board is a stack of sheets</h3>
+      <p class="lead">Each kind of thing lies on its own clear sheet. A bomb can appear and vanish without touching the 195 tiles below it, and that is a big part of why the game stays fast. Pull the sheets apart and see for yourself.</p>
+      <div class="demo" id="look-layers"></div>
+    </div>
+    <div class="piece">
+      <h3>What you see, and the code behind it</h3>
+      <p class="lead">Four real pictures of the game. Every number is a place to look closer.</p>
+      <div class="demo" id="look-pictures"></div>
+    </div>
+    <div class="twin">
+      <div class="piece">
+        <h3>Before and after</h3>
+        <p>Drag the line. Both sides show the same live round, with one thing changed.</p>
+        <div class="demo" id="look-compare"></div>
+      </div>
+      <div class="piece">
+        <h3>A character is a flip book</h3>
+        <p>All the drawings of a character sit in one picture. The page shows it through a small window and moves the window along.</p>
+        <div class="demo" id="look-flip"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="parts" class="band">
   <div class="wrap">
     <h2>What's in the box</h2>
@@ -89,11 +120,20 @@
   </div>
 </section>
 
+<section id="bench" class="band warm">
+  <div class="wrap">
+    <h2>The workbench</h2>
+    <p class="lead">Four small machines to play with. Each one runs the game's own server code, right here on the page.</p>
+    <div class="topics" id="bench-list"></div>
+  </div>
+</section>
+
 <section id="how" class="band night">
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="lead">Six ideas carry the whole project. Each one has a demo that runs the real code, the files behind it, and a one-sentence summary.</p>
-    <div id="topics"></div>
+    <p class="lead">One server and up to four browsers, and a handful of ideas that hold them together. Every part has something to try, and links to the code that does it.</p>
+    <div class="wiring" id="wiring"></div>
+    <div class="topics" id="topics"></div>
   </div>
 </section>
 
@@ -102,6 +142,14 @@
     <h2>Quick quiz</h2>
     <p class="lead">Ten questions about how the game works under the hood. The numbers in the answers are read from the game's own files.</p>
     <div class="quiz" id="quiz-box"></div>
+  </div>
+</section>
+
+<section id="code" class="band night">
+  <div class="wrap">
+    <h2>All the code</h2>
+    <p class="lead">Every file and every function that runs the game, with a short note on what it is for. No libraries, so this is all there is. The project is also <a href="https://github.com/sulubaby/bomberman-dom">on GitHub</a>.</p>
+    <div class="code-box" id="code-box"></div>
   </div>
 </section>
 
@@ -121,6 +169,9 @@
       </div>
       <div><h3>The scripts</h3><dl class="scripts" id="scripts"></dl></div>
     </div>
+    <h3>The sounds</h3>
+    <p class="lead">The sound effects have a script of their own. It mixes noise and simple tones into arcs, blown fuses, relays and a bell. Nothing is recorded. Press one to hear it.</p>
+    <div class="chips" id="sounds" role="group" aria-label="Sound effects"></div>
     <h3>The palette</h3>
     <div id="palette"></div>
     <div class="scenes" id="scenes"></div>
@@ -130,9 +181,13 @@
 <footer>
   <div class="wrap">
     <p>Fusebox is a bomberman for 2 to 4 players, drawn with plain page elements, with no canvas and no outside libraries.</p>
-    <p>The sounds and music come from the Ninja Adventure pack (CC0). The art is our own.</p>
+    <p>The art and the sound effects are our own. The music comes from the Ninja Adventure pack (CC0).</p>
   </div>
 </footer>
+<div class="panel" id="panel">
+  <div class="panel-box" id="panel-list" hidden></div>
+  <button class="panel-tab" id="panel-tab" aria-expanded="false" aria-controls="panel-list"><span class="lamps" id="lamps" aria-hidden="true"></span><b id="lamp-count"></b></button>
+</div>
 <script type="module" src="site.js"></script>
 </body>
 </html>

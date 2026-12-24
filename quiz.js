@@ -1,5 +1,5 @@
 import * as C from "./game/shared/constants.js";
-import { $, make } from "./lib.js";
+import { $, make , light } from "./lib.js";
 
 const sec = (ms) => ms / 1000;
 // [question, answers (the first is right), why, file]
@@ -32,6 +32,7 @@ export function startQuiz() {
     let right = 0;
     function ask(focus = true) {
         if (n === QUESTIONS.length) {
+            light("quiz");
             const text = right === n ? "All of them. You know this game inside out." : right >= n * 0.7 ? "Nicely done. The demos in How it works cover the ones you missed." : "The demos in How it works cover all of these. Have another go.";
             box.replaceChildren(make("p", { class: "count" }, "Done"), make("h3", { tabindex: "-1" }, `${right} of ${n} right`), make("p", {}, text),
                 make("button", { class: "btn", onclick: () => { n = right = 0; ask(); } }, "Start again"));

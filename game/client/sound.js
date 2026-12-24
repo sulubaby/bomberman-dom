@@ -70,7 +70,7 @@ function ensure() {
 function loadAll() {
     const files = new Set(Object.values(SOUNDS).flat().map(([f]) => f));
     for (const f of files) {
-        fetch(SFX_DIR + f + ".wav")
+        fetch(SFX_DIR + f + ".wav?v=2")
             .then((r) => r.arrayBuffer())
             .then((data) => ctx.decodeAudioData(data))
             .then((buf) => { buffers[f] = buf; })
@@ -125,7 +125,7 @@ const musicVolume = () => (enabled ? volume * MUSIC_VOL : 0);
 
 function audioFor(track) {
     if (!players[track]) {
-        const el = new Audio(MUSIC_DIR + track + ".mp3");
+        const el = new Audio(MUSIC_DIR + track + ".mp3?v=2");
         el.loop = true;
         el.preload = "auto";
         el.volume = 0;

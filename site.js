@@ -20,7 +20,7 @@ export const game = {
     send(data) { this.frame?.contentWindow?.postMessage({ fusebox: true, ...data }, "*"); },
     start(scene, quiet = false) {
         this.stop();
-        const frame = make("iframe", { src: `game/index.html#${scene}`, title: "Fusebox, the game", allow: "autoplay; fullscreen" });
+        const frame = make("iframe", { src: `game/index.html?v=2#${scene}`, title: "Fusebox, the game", allow: "autoplay; fullscreen" });
         frame.addEventListener("load", () => { if (!quiet) { frame.focus({ preventScroll: true }); this.send({ cmd: "focus" }); } });
         this.frame = frame;
         $("poster").hidden = true;
@@ -209,7 +209,7 @@ function soundButton([path, name]) {
         const again = soundKey === key;
         stopSound();
         if (again && path.startsWith("music")) return;
-        sound = new Audio(`game/client/assets/${path}`);
+        sound = new Audio(`game/client/assets/${path}?v=2`);
         soundKey = key;
         sound.volume = path.startsWith("music") ? 0.5 : 0.7;
         sound.onended = stopSound;

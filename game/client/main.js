@@ -17,7 +17,7 @@ import { startPerfMeter } from "./perf.js";
 import { startInput } from "./input.js";
 import { addSnapshot, resetSnapshots, findElements, setMe, drawnPosition, flagPlayer, setSuddenAt } from "./players.js";
 import { createPredictor } from "./predict.js";
-import { play, setSound, setMusic, setMusicEnabled } from "./sound.js";
+import { play, setSound, setMusic, setMusicEnabled } from "./sound.js?v=2";
 import * as fx from "./fx.js";
 import { findRunners } from "./homeDemo.js";
 import { loadSettings, saveSettings, DEFAULT_KEYS, loadNickname, saveNickname } from "./settings.js";

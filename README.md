@@ -91,16 +91,16 @@ All the pictures and the pixel font are our own. They are drawn by the Python sc
 python tools/art/characters.py     # the same for tiles, effects, icons, font and scenes
 ```
 
-The sound effects are our own too. [tools/sound/effects.py](tools/sound/effects.py) builds each one
-from noise and sine waves, with no recordings: electric arcs, blown fuses, relays and a bell
-(needs numpy and scipy; you only need it to change the sounds).
+The sound effects and the music are our own too. The scripts in [tools/sound](tools/sound/) build
+them from noise and sine waves, with no recordings: electric arcs, blown fuses and relays for the
+effects, and a band of bells, copper wires, mains hum and relays for the four songs. All four share
+one tune: the menu plays it softly, the match fast, sudden death faster still, and the results in
+a major key. (They need numpy and scipy, and the music needs ffmpeg; you only need them to change the sound.)
 
 ```bash
 python tools/sound/effects.py              # all of them, or name some: boom alarm
+python tools/sound/music.py                # or: menu match sudden results
 ```
-
-The music comes from the CC0 "Ninja Adventure" pack
-([license](client/assets/LICENSE-ninja-adventure.txt)).
 
 ## Tests
 

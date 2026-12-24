@@ -52,6 +52,8 @@ export const MAX_LIVES = 5;
 
 // game modes, picked in the lobby
 export const MODES = ["ffa", "teams", "coop"]; // everyone for themselves | 2v2 | humans vs the bot
+// how many people fit: in co-op the bot takes the 4th corner
+export const roomSize = (mode) => (mode === "coop" ? MAX_PLAYERS - 1 : MAX_PLAYERS);
 export const BOT_ID = -1;             // 1 Up can't go above this
 export const PUSH_CELL_MS = 120;        // a pushed bomb slides one cell every 120 ms
 export const DETONATOR_FUSE_MS = 10_000; // with a Detonator, bombs wait for the key (or this long)

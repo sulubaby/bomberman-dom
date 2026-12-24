@@ -109,3 +109,16 @@ test("handles a large (16-bit length) message", async () => {
     assert.equal(got.text.length, 150);
     a.ws.close();
 });
+
+test("a WebSocket request with a broken address doesn't crash the server", async () => {
+    const { connect } = await import("node:net");
+    await new Promise((ok, fail) => {
+        const socket = connect(new URL(base).port, "localhost", () => {
+            socket.write("GET // HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Key: a\r\n\r\n");
+        });
+        let reply = "";
+        socket.on("data", (d) => { reply += d; });
+        socket.on("end", () => { socket.destroy(); reply.startsWith("HTTP/1.1 400") ? ok() : fail(new Error(reply)); });
+        socket.on("error", fail);
+    });
+});

@@ -6,6 +6,10 @@ Prong (a plug), Cell (a battery) or Ding (an alarm bell). Everything is drawn wi
 elements through our own [mini-framework](framework/) (no canvas, no WebGL, no UI library), and
 the game runs on a Node server that talks to the browsers over a WebSocket written from scratch.
 
+[Play it and see how it works](https://claude.ai/artifact/DJhTYyMejRbvZ5xfPyZZ63) in your browser, against robots.
+
+![A four-player round](screenshots/round.png)
+
 ## Run it
 
 ```bash
@@ -74,9 +78,8 @@ the power-ups they had collected (or a random one if they had none).
 ## Performance
 
 The FPS meter (can be hidden in Settings) shows frames per second, and during a round also the
-slowest frame and the dropped frames of the last second. See
-[docs/EXPLANATION.md](docs/EXPLANATION.md#6-measuring-performance-built) for how the game stays
-at 60 fps and what we measured.
+slowest frame and the dropped frames of the last second. The framework
+only redraws what changed, and one `requestAnimationFrame` loop moves the players with CSS transforms.
 
 ## Pictures and sound
 
@@ -98,8 +101,3 @@ npm test                                                   # everything
 node --test test/game.test.js                              # one file
 node --test --test-name-pattern="chain" test/game.test.js  # one test by name
 ```
-
-## Docs
-
-- [docs/EXPLANATION.md](docs/EXPLANATION.md): how it works, with diagrams
-- [docs/TODO.md](docs/TODO.md): what's done and what's left

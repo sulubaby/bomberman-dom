@@ -225,10 +225,11 @@ export function attachWebSocket(server, path, onConnection, { heartbeatMs = 15_0
     server.on("close", () => clearInterval(timer));
 
     server.on("upgrade", (req, socket, head) => {
-        const url = new URL(req.url, "http://localhost");
+        socket.on("error", () => socket.destroy()); // a client that vanishes must not crash the server
+        const pathname = req.url.split("?")[0]; // not new URL(): it throws on addresses like "//"
         const key = req.headers["sec-websocket-key"];
 
-        if (url.pathname !== path
+        if (pathname !== path
             || (req.headers.upgrade || "").toLowerCase() !== "websocket"
             || !key) {
             socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");

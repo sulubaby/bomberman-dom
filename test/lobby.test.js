@@ -194,3 +194,33 @@ test("bonus co-op: 3 players fill the game (the bot is the 4th)", () => withServ
     await join("c");
     await a.next((m) => m.type === MSG.LOBBY && m.phase === "countdown");
 }, { waitMs: 60_000, countdownMs: 60_000, resultsMs: 300 }));
+
+test("bonus co-op: a 4th person is refused (the bot has the 4th corner)", () => withServer(async (join) => {
+    const a = await join("a");
+    a.send(MSG.MODE, { mode: "coop" });
+    await a.next((m) => m.type === MSG.LOBBY && m.mode === "coop" && m.max === 3);
+    await join("b");
+    await join("c");
+    const d = await join();
+    d.send(MSG.JOIN, { nickname: "d" });
+    const err = await d.next((m) => m.type === MSG.ERROR);
+    assert.match(err.message, /full/);
+}, { waitMs: 60_000, countdownMs: 60_000, resultsMs: 300 }));
+
+test("the room can't switch to co-op with 4 people in it", () => withServer(async (join) => {
+    const a = await join("a");
+    for (const n of ["b", "c", "d"]) await join(n);
+    a.send(MSG.MODE, { mode: "coop" });
+    const err = await a.next((m) => m.type === MSG.ERROR);
+    assert.match(err.message, /up to 3/);
+    const start = await a.next((m) => m.type === MSG.GAME_START);
+    assert.equal(start.mode, "ffa");
+    assert.equal(start.players.length, 4);
+}));
+
+test("a nickname of only invisible characters is refused", () => withServer(async (join) => {
+    const a = await join();
+    a.send(MSG.JOIN, { nickname: "\u200b\u200b" });
+    const err = await a.next((m) => m.type === MSG.ERROR);
+    assert.match(err.message, /1-16/);
+}));

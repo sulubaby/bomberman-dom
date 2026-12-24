@@ -1,6 +1,6 @@
 // Screen 1: pick a nickname.
 import { h } from "/framework/index.js";
-import { NICKNAME_MAX, MAX_PLAYERS } from "/shared/constants.js";
+import { NICKNAME_MAX, MAX_PLAYERS, roomSize } from "/shared/constants.js";
 import { topActions, icon, pod, face, kbd } from "./common.js";
 import { PLAYER_LOOKS, lookOf } from "../theme.js";
 
@@ -24,7 +24,8 @@ export function homeView(state, actions) {
     const status = statusOf(state);
     const offline = state.conn.status !== "online";
     const busy = !offline && (state.lobby.phase === "playing" || state.lobby.phase === "results");
-    const full = !offline && state.lobby.players.length >= MAX_PLAYERS;
+    const fullAt = roomSize(state.lobby.mode);
+    const full = !offline && state.lobby.players.length >= fullAt;
     const draft = state.nicknameDraft;
     const next = PLAYER_LOOKS[Math.min(state.lobby.players.length, MAX_PLAYERS - 1)];
 
@@ -65,7 +66,7 @@ export function homeView(state, actions) {
                     "A round is running. Join now to wait in the room and chat; you'll be in the next round."),
                 offline && (state.conn.everOpened || state.conn.attempt > 0) && h("p", { class: "notice bad", role: "status" },
                     "Can't reach the game server. Check that it's running (npm start). We'll keep trying."),
-                full && h("p", { class: "notice", role: "status" }, "4 of 4 players are in. A spot opens when someone leaves.")),
+                full && h("p", { class: "notice", role: "status" }, `${state.lobby.players.length} of ${fullAt} players are in. A spot opens when someone leaves.`)),
 
             h("div", { class: "key-hints" },
                 h("span", {}, kbd("WASD"), " or arrows move"),

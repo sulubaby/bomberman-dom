@@ -1,6 +1,6 @@
 // Screen 2: the waiting room (player slots, mode, the two timers, chat).
 import { h } from "/framework/index.js";
-import { MAX_PLAYERS, MIN_PLAYERS, LOBBY_WAIT_MS, READY_COUNTDOWN_MS } from "/shared/constants.js";
+import { MAX_PLAYERS, MIN_PLAYERS, roomSize, LOBBY_WAIT_MS, READY_COUNTDOWN_MS } from "/shared/constants.js";
 import { makeRoster } from "/shared/roster.js";
 import { brand, topActions, icon, pod, kbd } from "./common.js";
 import { chatView } from "./chat.js";
@@ -12,7 +12,7 @@ const READY_S = READY_COUNTDOWN_MS / 1000;
 export function lobbyFacts(state) {
     const { lobby } = state;
     const coop = lobby.mode === "coop";
-    const fullAt = coop ? MAX_PLAYERS - 1 : MAX_PLAYERS;
+    const fullAt = roomSize(lobby.mode);
     const minAt = coop ? 1 : MIN_PLAYERS;
     return { coop, fullAt, minAt, n: lobby.players.length };
 }
@@ -84,7 +84,7 @@ function modesView(state, actions) {
                 type: "button",
                 class: "mode" + (state.lobby.mode === m ? " selected" : ""),
                 "aria-pressed": String(state.lobby.mode === m),
-                disabled: locked,
+                disabled: locked || state.lobby.players.length > roomSize(m),
                 onclick: () => actions.setMode(m),
             },
             h("span", { class: "ic-wrap" }, icon(info.icon)),

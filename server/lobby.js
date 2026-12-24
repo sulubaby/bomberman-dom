@@ -1,7 +1,7 @@
 // The lobby: who is connected, nicknames, chat, the start timers, and starting/ending games.
 // It is the single source of truth for players; see docs/EXPLANATION.md section 3 for the rules.
 import {
-    MODES, BOT_ID, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX, CHAT_MAX,
+    MODES, BOT_ID, MAX_PLAYERS, roomSize, MIN_PLAYERS, NICKNAME_MAX, CHAT_MAX,
     LOBBY_WAIT_MS, READY_COUNTDOWN_MS, RESULTS_MS, ROUND_INTRO_MS,
     MAX_MESSAGES_PER_SEC, CHAT_BURST, CHAT_WINDOW_MS,
 } from "../shared/constants.js";
@@ -48,7 +48,7 @@ export function createLobby({
     function lobbyMessage() {
         return encode(MSG.LOBBY, {
             players: publicPlayers(),
-            max: MAX_PLAYERS,
+            max: fullAt(),
             phase,
             remainingMs: phaseEndsAt === null ? null : Math.max(0, phaseEndsAt - Date.now()),
             mode,
@@ -86,7 +86,7 @@ export function createLobby({
     // co-op can be played alone (solo) against the bot
     const minPlayers = () => (mode === "coop" ? 1 : MIN_PLAYERS);
     // co-op has room for 3 humans (the bot takes the 4th corner)
-    const fullAt = () => (mode === "coop" ? MAX_PLAYERS - 1 : MAX_PLAYERS);
+    const fullAt = () => roomSize(mode);
 
     // Re-check the timer rules after anyone joins or leaves (not while a game runs).
     function update() {
@@ -158,7 +158,7 @@ export function createLobby({
         if (conn.player) {
             return;
         }
-        const nickname = typeof msg.nickname === "string" ? msg.nickname.trim() : "";
+        const nickname = typeof msg.nickname === "string" ? msg.nickname.replace(/\p{C}/gu, "").trim() : "";
         const fail = (message) => ws.send(encode(MSG.ERROR, { message }));
 
         if (nickname.length === 0 || nickname.length > NICKNAME_MAX) {
@@ -167,9 +167,10 @@ export function createLobby({
         if ([...players.values()].some((p) => p.nickname.toLowerCase() === nickname.toLowerCase())) {
             return fail("That nickname is taken.");
         }
-        if (players.size >= MAX_PLAYERS) {
+        if (players.size >= fullAt()) {
             return fail(game
                 ? "A game is in progress and the lobby is full. Try again soon."
+                : mode === "coop" ? `The lobby is full: co-op is for up to ${fullAt()} players, plus the bot.`
                 : "The lobby is full.");
         }
 
@@ -207,9 +208,14 @@ export function createLobby({
         }
     }
 
-    function handleMode(conn, msg) {
+    function handleMode(ws, conn, msg) {
         if (!conn.player || !MODES.includes(msg.mode)) return;
         if (phase === "playing" || phase === "results") return; // applies to the next game only
+        // never switch to a mode that would leave someone in the room without a place
+        if (players.size > roomSize(msg.mode)) {
+            ws.send(encode(MSG.ERROR, { message: `Co-op is for up to ${roomSize(msg.mode)} players, plus the bot.` }));
+            return;
+        }
         mode = msg.mode;
         update(); // the minimum number of players depends on the mode
     }
@@ -255,7 +261,7 @@ export function createLobby({
                 case MSG.JOIN: return handleJoin(ws, conn, msg);
                 case MSG.CHAT: return handleChat(ws, conn, msg);
                 case MSG.INPUT: return handleInput(conn, msg);
-                case MSG.MODE: return handleMode(conn, msg);
+                case MSG.MODE: return handleMode(ws, conn, msg);
                 case MSG.BOMB: return handleBomb(conn);
                 case MSG.DETONATE: return handleDetonate(conn);
                 case MSG.PING: return ws.send(encode(MSG.PONG, { t: msg.t }));

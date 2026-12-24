@@ -1,6 +1,6 @@
 // Screen 4: results. Winner on the podium, standings, match stats, play again.
 import { h } from "/framework/index.js";
-import { CHAT_MAX } from "/shared/constants.js";
+import { CHAT_MAX, roomSize } from "/shared/constants.js";
 import { brand, icon, pod, face } from "./common.js";
 import { lookOf, TEAMS, fmtTime } from "../theme.js";
 
@@ -113,7 +113,7 @@ export function resultsView(state, actions) {
                     h("div", { class: "tile" }, h("span", {}, "Power-ups"), h("b", {}, String(pickups)))),
                 h("div", { class: "results-actions" },
                     h("button", { type: "button", class: "btn", onclick: actions.backToLobby },
-                        icon("replay"), "Play again", h("small", {}, `${inLobby}/4 in`)),
+                        icon("replay"), "Play again", h("small", {}, `${inLobby}/${roomSize(state.lobby.mode)} in`)),
                     h("button", { type: "button", class: "btn ghost", onclick: actions.leave }, "Change name")),
                 h("form", { class: "chat-row", onsubmit: actions.sendChat },
                     h("label", { for: "chat-input", class: "sr-only" }, "Message"),

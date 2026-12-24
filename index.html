@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fusebox, the game and how it works</title>
+<meta name="description" content="Play Fusebox, a pixel-art bomberman, against robots and see how it works.">
+<link rel="icon" href="game/client/assets/ui/mark.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0D211F">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#play">Skip to the game</a>
+<header class="top">
+  <a class="brand" href="#play" aria-label="Fusebox, back to the game"><i class="mark"></i><b>FUSEBOX</b></a>
+  <nav aria-label="Sections">
+    <a href="#play">Play</a><a href="#cast">Cast</a><a href="#parts">Parts</a><a href="#how">How it works</a><a href="#quiz">Quiz</a><a href="#art">Art</a>
+  </nav>
+</header>
+<main>
+
+<section id="play" class="hero">
+  <div class="hero-head">
+    <h1>Small parts, big sparks</h1>
+    <p>At night the parts inside an old fuse cabinet wake up and fight over who stays plugged in. Drop bombs, break coils, be the last one standing.</p>
+  </div>
+  <div class="cabinet" id="cabinet">
+    <div class="screen" id="screen">
+      <div class="poster" id="poster">
+        <img class="poster-logo" src="game/client/assets/ui/logo.png" alt="Fusebox" width="204" height="54">
+        <div class="walkers" id="walkers" aria-hidden="true"></div>
+        <div class="choices">
+          <button class="btn big" data-scene="coop">Play against the bot</button>
+          <button class="btn" data-scene="robots">Play against three robots</button>
+          <button class="btn dark" data-scene="watch">Watch robots play</button>
+        </div>
+      </div>
+    </div>
+    <div class="pad" id="pad" hidden>
+      <div class="dpad">
+        <button data-code="ArrowUp" aria-label="Up"><i></i></button>
+        <button data-code="ArrowLeft" aria-label="Left"><i></i></button>
+        <button data-code="ArrowRight" aria-label="Right"><i></i></button>
+        <button data-code="ArrowDown" aria-label="Down"><i></i></button>
+      </div>
+      <button class="bombkey" data-code="Space" aria-label="Drop a bomb"><i></i></button>
+    </div>
+    <div class="bar">
+      <p id="play-note"><kbd>WASD</kbd> or arrows move, <kbd>Space</kbd> drops a bomb, <kbd>E</kbd> sets bombs off once you have the detonator.</p>
+      <div class="bar-btns" id="play-btns" hidden>
+        <button class="btn dark sm" id="change">Change game</button>
+        <button class="btn dark sm" id="full">Full screen</button>
+      </div>
+    </div>
+  </div>
+  <p class="small">This is the real game. The files that normally run on the server run here in your browser instead, and the other players are robots. The two lobby timers are cut to 1.5 and 3 seconds so you can start fast.<span id="music-note" hidden> The music is left out of this copy.</span></p>
+</section>
+
+<section id="cast" class="band warm">
+  <div class="wrap">
+    <h2>Meet the cast</h2>
+    <div class="cast">
+      <div class="stage" id="stage" tabindex="0" role="group" aria-label="Character stage. Use the arrow keys to turn the character.">
+        <div class="spot"><div class="sprite" id="hero-sprite"></div></div>
+        <div class="stage-keys" id="stage-keys"></div>
+      </div>
+      <div class="cast-side">
+        <div class="cast-list" id="cast-list" role="group" aria-label="Characters"></div>
+        <div class="bio" aria-live="polite"><h3 id="bio-name"></h3><p id="bio-text"></p><dl id="bio-facts"></dl></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="parts" class="band">
+  <div class="wrap">
+    <h2>What's in the box</h2>
+    <ul class="tiles" id="tiles"></ul>
+    <h3>Power-ups</h3>
+    <p class="lead">Pick one to see what it does. The board runs the game's own <code>server/game.js</code>. Click the board to take over with the arrow keys and Space.</p>
+    <div class="pu">
+      <div class="pu-list" id="pu-list" role="group" aria-label="Power-ups"></div>
+      <div class="pu-demo">
+        <div class="board-box" id="pu-board" tabindex="0" role="application" aria-label="Small game board. Arrow keys move, Space drops a bomb, E sets bombs off."></div>
+        <dl class="stats" id="pu-stats"></dl>
+        <p id="pu-text" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="band night">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="lead">Six ideas carry the whole project. Each one has a demo that runs the real code, the files behind it, and a one-sentence summary.</p>
+    <div id="topics"></div>
+  </div>
+</section>
+
+<section id="quiz" class="band">
+  <div class="wrap narrow">
+    <h2>Quick quiz</h2>
+    <p class="lead">Ten questions about how the game works under the hood. The numbers in the answers are read from the game's own files.</p>
+    <div class="quiz" id="quiz-box"></div>
+  </div>
+</section>
+
+<section id="art" class="band warm">
+  <div class="wrap">
+    <h2>How the art was made</h2>
+    <p class="lead">Every picture and both fonts are drawn by Python scripts in <code>tools/art/</code>. A small picture starts as rows of text, one letter for each pixel. The script swaps each letter for a colour from one shared palette, adds a dark outline and saves a PNG. The game shows it two or more times bigger, with hard edges.</p>
+    <div class="paint">
+      <div>
+        <h3>Try it</h3>
+        <p>Choose a colour below, then paint. The rows of letters are what the script would read.</p>
+        <div class="easel">
+          <div class="pix" id="pix" tabindex="0" role="application" aria-label="Pixel picture, 12 by 12. Arrow keys move, Space paints."></div>
+          <pre id="pix-text" aria-label="The picture as text"></pre>
+        </div>
+        <div class="row"><button class="btn dark sm" id="pix-clear">Clear</button><button class="btn dark sm" id="pix-reset">Back to the bulb</button><button class="btn dark sm" id="pix-erase" aria-pressed="false">Eraser</button></div>
+      </div>
+      <div><h3>The scripts</h3><dl class="scripts" id="scripts"></dl></div>
+    </div>
+    <h3>The palette</h3>
+    <div id="palette"></div>
+    <div class="scenes" id="scenes"></div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Fusebox is a bomberman for 2 to 4 players, drawn with plain page elements, with no canvas and no outside libraries.</p>
+    <p>The sounds and music come from the Ninja Adventure pack (CC0). The art is our own.</p>
+  </div>
+</footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>

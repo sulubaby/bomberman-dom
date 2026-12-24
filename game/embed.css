@@ -1,0 +1,17 @@
+/* Only for the copy of the game inside the site. The page has its own touch buttons. */
+.touch { display: none !important; }
+html { scrollbar-width: thin; }
+/* narrow phones: room for the clock and the buttons */
+@media (max-width: 400px) { .game-top .brand { display: none !important; } }
+/* small frames: the FPS meter would cover the player cards */
+@media (max-width: 760px) { body.on-game #perf { display: none; } }
+/* the frame on a desktop page is short: four compact player cards, no meter over them */
+@media (max-height: 640px) and (min-width: 761px) {
+    body.on-game #perf, .game-keys { display: none !important; }
+    .cards { gap: 4px; }
+    .card { padding: 6px 8px 14px; gap: 2px; }
+    .card .avatar { width: 48px; height: 48px; }
+    .card-id { gap: 0; }
+    .hearts .life { width: 18px; height: 24px; background-size: 36px 24px; background-position: -18px 0; }
+    .hearts .life.on { background-position: 0 0; }
+}
